@@ -160,9 +160,13 @@ flowchart TD
     class S1b,S1d,S1i,S1l,S2a,S2c,S4a,S4c,S5b delegate
 ```
 
+<!-- @import plugins/matagi/prompt-commons/transition-note.md -->
 遷移は図に従い、判定基準・詳細は下の本文に従う。
+<!-- @end -->
 
+<!-- @import plugins/matagi/prompt-commons/legend-user-and-delegation.md -->
 凡例: 黄 = ユーザーの確認・承認、青 = 他スキル・エージェントへの委譲
+<!-- @end -->
 
 1. **List — テストリストを洗い出す** / **Red — 失敗するテストを書く**
    - ノートを読み戻し、合意済みの分割があり未分割の項目がなければ、未完了の先頭グループを現グループとして Red へ（次の箇条）。

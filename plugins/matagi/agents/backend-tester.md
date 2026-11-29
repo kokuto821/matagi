@@ -56,7 +56,9 @@ flowchart TD
     S3d --> END
 ```
 
+<!-- @import plugins/matagi/prompt-commons/transition-note.md -->
 遷移は図に従い、判定基準・詳細は下の本文に従う。
+<!-- @end -->
 
 1. 対象言語・テストフレームワーク特定。既存コード 公式作法・主要 linter/formatter 設定有無を先に確認、有→一般作法より優先
 2. 対象振る舞い検証テスト実装（AAA 明確化）。`test-coding` スキルから特定フェーズ指示（例: 「失敗するテストのみ」）受領時 従い、指示範囲越えず

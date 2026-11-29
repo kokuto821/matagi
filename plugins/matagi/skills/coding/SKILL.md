@@ -80,9 +80,13 @@ flowchart TD
     class S3b,S3c,S5e delegate
 ```
 
+<!-- @import plugins/matagi/prompt-commons/transition-note.md -->
 遷移は図に従い、判定基準・詳細は下の本文に従う。
+<!-- @end -->
 
+<!-- @import plugins/matagi/prompt-commons/legend-user-and-delegation.md -->
 凡例: 黄 = ユーザーの確認・承認、青 = 他スキル・エージェントへの委譲
+<!-- @end -->
 
 1. **対象を特定する** — 実装対象ファイルパス・既存コード確認。新規ファイル = 配置先ディレクトリ・周辺コードから判定。
 2. **domain を判定する** — [[domain-classification-rule]] 判定基準従う。

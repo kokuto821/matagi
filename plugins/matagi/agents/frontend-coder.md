@@ -46,7 +46,9 @@ flowchart TD
     S5a --> END
 ```
 
+<!-- @import plugins/matagi/prompt-commons/transition-note.md -->
 遷移は図に従い、判定基準・詳細は下の本文に従う。
+<!-- @end -->
 
 1. `coding-rule.md` 読込
 2. ディレクトリ構造規約→配置先・命名確定

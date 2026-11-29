@@ -13,6 +13,7 @@ matagi/
 │   ├── documents/              ← 調査・参考ドキュメント
 │   ├── knowledge/              ← 経験・知見メモ
 │   ├── agents/                 ← サブエージェント定義
+│   ├── prompt-commons/         ← プロンプト共通文言ファイル（@import で参照）
 │   ├── hooks/                  ← フックスクリプト（plugin.json から配線）
 │   ├── template/               ← テンプレート
 │   └── .claude-plugin/         ← プラグインマニフェスト

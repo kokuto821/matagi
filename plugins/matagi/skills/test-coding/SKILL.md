@@ -73,9 +73,13 @@ flowchart TD
     class S2c,S2d delegate
 ```
 
+<!-- @import plugins/matagi/prompt-commons/transition-note.md -->
 遷移は図に従い、判定基準・詳細は下の本文に従う。
+<!-- @end -->
 
+<!-- @import plugins/matagi/prompt-commons/legend-delegation.md -->
 凡例: 青 = 他スキル・エージェントへの委譲
+<!-- @end -->
 
 ### List（テストリスト洗い出し）
 

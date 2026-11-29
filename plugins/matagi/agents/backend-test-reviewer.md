@@ -52,7 +52,9 @@ flowchart TD
     S4c --> END
 ```
 
+<!-- @import plugins/matagi/prompt-commons/transition-note.md -->
 遷移は図に従い、判定基準・詳細は下の本文に従う。
+<!-- @end -->
 
 1. `design-rule.md` 読込→レビュー対象テストファイル / 差分読込。対象言語テストフレームワーク 公式作法・主要 linter 設定有無を先に確認、有→判定基準として優先
 2. 下のチェック観点で走査→違反抽出。根拠薄い（一般論のみ）指摘 = Suggestion 止まり。Critical/Warning への格上げしない

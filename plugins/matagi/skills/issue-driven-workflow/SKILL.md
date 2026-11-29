@@ -246,9 +246,13 @@ flowchart TD
     class S2b,S3c,S4b,S4d,S4f,S4h,S4j,S5c,S5e,S5f,S6a,S7k delegate
 ```
 
+<!-- @import plugins/matagi/prompt-commons/transition-note.md -->
 遷移は図に従い、判定基準・詳細は下の本文に従う。
+<!-- @end -->
 
+<!-- @import plugins/matagi/prompt-commons/legend-user-and-delegation.md -->
 凡例: 黄 = ユーザーの確認・承認、青 = 他スキル・エージェントへの委譲
+<!-- @end -->
 
 ### 1. SELECT — 対象 issue を確定する
 
