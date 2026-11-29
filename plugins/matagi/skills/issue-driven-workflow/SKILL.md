@@ -30,7 +30,7 @@ issue 駆動開発**実行フェーズ**統括。1件 issue を、ブランチ�
   - **現フェーズ・次の一手**（1行。再開点復元に使う）
   - SELECT: 対象 issue 番号・完了条件要約 ／ BRANCH: ブランチ名・残した stash
   - PLAN: 合意方針・変更対象ファイル
-  - IMPLEMENT / REVIEW: 委譲先・結果、レビュー指摘の承認結果（不承認の要旨）・適用状況、見つけたスコープ外課題・issue 化提案結論
+  - IMPLEMENT / REVIEW: 委譲先・結果、レビュー指摘の承認結果（不承認の要旨）・適用状況（最終ラウンド適用分は再レビューなしと明記）、見つけたスコープ外課題・issue 化提案結論
   - COMMIT: コミット済み・push 承認待ちの別
   - PR: 完了条件突き合わせ結果（未達項目と扱い・突き合わせ時点の HEAD）、PR の URL、CI 状態
 - **ブランチ確認**: `git branch --show-current` を打つのは、手順2開始時・完了時／中断・セッション再開時／`git switch` 伴う操作の後／**Bash でファイル書き換える操作の前**。最後の1つが必要な理由 = 保護ブランチ上ファイル変更を拒否するフックが Bash 経由書き込みを見ないため（[[issue-driven-rule]] §必ず issue に紐づくブランチで作業する の担保表）。フック保証範囲を実際より広く見積もらない。
@@ -137,8 +137,7 @@ flowchart TD
         S5o{"このラウンドで適用した指摘があるか？"}
         S5f["レビュースキルを再実行する"]
         S5g{"ノートの不承認一覧と照合し 不承認済みを除く指摘が解消したか？"}
-        S5h{"ラウンド上限に達したか？"}
-        S5i["別 issue に切り出すか残課題として報告し判断を仰ぐ"]
+        S5h{"ラウンド上限まで適用済みか？"}
         S5a -->|YES| S5b
         S5a -->|NO| S5c
         S5c --> S5l
@@ -152,11 +151,10 @@ flowchart TD
         S5k -->|NO| S5n
         S5e --> S5n
         S5n --> S5o
-        S5o -->|YES| S5f
+        S5o -->|YES| S5h
+        S5h -->|NO| S5f
         S5f --> S5g
-        S5g -->|NO| S5h
-        S5h -->|NO| S5m
-        S5h -->|YES| S5i
+        S5g -->|NO| S5m
     end
 
     subgraph L6["6 COMMIT コミットして push する"]
@@ -234,7 +232,7 @@ flowchart TD
     S5d -->|NO| S6a
     S5o -->|NO| S6a
     S5g -->|YES| S6a
-    S5i --> S6a
+    S5h -->|YES| S6a
     S6d --> S7i
     S6h -->|NO| S7i
     S7n -->|YES| S4a
@@ -244,7 +242,7 @@ flowchart TD
 
     classDef user fill:#fff3bf,stroke:#f08c00,color:#000
     classDef delegate fill:#d0ebff,stroke:#1971c2,color:#000
-    class S1e,S6f,S3e,S3f,S3h,S5a,S5i,S5j,S5k,S6c,S7b,S7g,S7n user
+    class S1e,S6f,S3e,S3f,S3h,S5a,S5j,S5k,S6c,S7b,S7g,S7n user
     class S2b,S3c,S4b,S4d,S4f,S4h,S4j,S5c,S5e,S5f,S6a,S7k delegate
 ```
 
@@ -307,8 +305,8 @@ flowchart TD
 
 - 指摘 = [[review-independence-rule]] §指摘適用の承認 に従い承認を得て、承認分を重大度高い順に適用。適用 = 産出者に戻す。ラウンドで適用した指摘なし→手順6へ。
 - S5l = 同節の二重承認回避に該当するか（ui-review 等）。YES → 同スキル内で完結。承認結果をノートに退避して手順6へ。
-- 適用後、レビュースキル再実行→解消確認。
-- **停止条件**: レビュー→適用→再検証 最大2ラウンドで打ち切り。残る指摘 = 別 issue に切り出すか、残課題として報告→判断を仰ぐ。
+- 適用後、上限未満ならレビュースキル再実行→解消確認。
+- **停止条件**: レビュー→適用 最大2ラウンド（1ラウンド = レビュー→適用）で打ち切り。**最終ラウンドの終点は適用後**: 2ラウンド目の適用を終えたら再レビューせず手順6へ進む（適用されない指摘を残さないため。最終ラウンド適用分は再レビューされない旨と適用した指摘の一覧を最終報告に残す）。
 - レビュー既定で実施。ユーザーが軽微変更でスキップ選んだ場合のみ省略。**省略した旨を最終報告に残す**。
 
 ### 6. COMMIT — コミットして push する
