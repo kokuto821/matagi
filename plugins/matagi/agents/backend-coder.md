@@ -47,7 +47,9 @@ flowchart TD
     S4a --> END
 ```
 
+<!-- @import plugins/matagi/prompt-commons/transition-note.md -->
 遷移は図に従い、判定基準・詳細は下の本文に従う。
+<!-- @end -->
 
 1. 対象言語・フレームワーク特定。既存コード 公式スタイルガイド・主要 linter/formatter 設定（例: ESLint, RuboCop, gofmt, ruff, checkstyle 等設定ファイル）有無を先に確認、有→一般イディオムより優先。
 2. `design-rule.md` 読込

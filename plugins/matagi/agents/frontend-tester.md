@@ -52,7 +52,9 @@ flowchart TD
     S3d --> END
 ```
 
+<!-- @import plugins/matagi/prompt-commons/transition-note.md -->
 遷移は図に従い、判定基準・詳細は下の本文に従う。
+<!-- @end -->
 
 1. `test-rule.md` 読込
 2. 対象振る舞い検証テスト実装（命名・構造・AAA = `test-rule.md` 従う）。`test-coding` スキルから特定フェーズ指示（例: 「失敗するテストのみ」）受領時 従い、指示範囲越えず

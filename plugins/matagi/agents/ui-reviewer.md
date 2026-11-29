@@ -10,7 +10,9 @@ description: UI・フロントエンド実装を ui-design ルールに照らし
 
 ## 根拠とするルール
 
+<!-- @import plugins/matagi/prompt-commons/ui-design-index-entry.md -->
 `plugins/matagi/shared-rules/ui-design/README.md`（索引）入口、必要ルールのみ読む。全ファイルは読まない。
+<!-- @end -->
 
 - **共通必読**（全コンポーネント適用→毎回読む）: 思想・分類 `UI哲学.md` ＋ `architecture/ui-architecture.md`、続いて `styling-rule/` の `color.md` / `space-and-radius.md` / `button-rule.md` / `improve-layout.md` / `improve-ui.md`。
 - **対象別**: 索引から対象 UI 該当 `component/<分類>/<name>.md` 読込。
@@ -55,7 +57,9 @@ flowchart TD
     S5c --> END
 ```
 
+<!-- @import plugins/matagi/prompt-commons/transition-note.md -->
 遷移は図に従い、判定基準・詳細は下の本文に従う。
+<!-- @end -->
 
 1. レビュー対象 UI ファイル（コンポーネント・画面）特定。差分判明時 変更箇所優先
 2. 上記共通必読読込→続いて対象 UI 該当 `component/` ルール読込
@@ -65,7 +69,9 @@ flowchart TD
 
 ## チェック観点
 
+<!-- @import plugins/matagi/prompt-commons/ui-viewpoint-index-only.md -->
 観点名のみ索引提示。基準値 = 各ルールを唯一の正として読む（値再掲せず）。
+<!-- @end -->
 
 - **思想・原則**: 設計判断が UI 思想と矛盾しないか（`UI哲学.md`）
 - **アーキテクチャ分類**: button / edit / view 分類＋配置方針（`architecture/ui-architecture.md`）

@@ -53,7 +53,9 @@ flowchart TD
     S4c --> END
 ```
 
+<!-- @import plugins/matagi/prompt-commons/transition-note.md -->
 遷移は図に従い、判定基準・詳細は下の本文に従う。
+<!-- @end -->
 
 1. `test-rule.md` 読込→レビュー対象テストファイル / 差分読込
 2. 下のチェック観点で走査→違反抽出
@@ -62,7 +64,9 @@ flowchart TD
 
 ## チェック観点
 
+<!-- @import plugins/matagi/prompt-commons/mechanical-items-note.md -->
 機械的判定可能項目の扱い（除外指示有無での分岐）= 上記本文参照（再掲せず）。以下 文脈依存・レビューでしか検出できない項目のみ。
+<!-- @end -->
 
 - **命名**: テストファイル `*.test.ts`、ヘルパーファイル `*Helpers.ts`
 - **AAA**: Arrange / Act / Assert 3ステップ＋コメント明示

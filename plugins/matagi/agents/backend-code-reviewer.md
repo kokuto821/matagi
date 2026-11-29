@@ -58,7 +58,9 @@ flowchart TD
     S5c --> END
 ```
 
+<!-- @import plugins/matagi/prompt-commons/transition-note.md -->
 遷移は図に従い、判定基準・詳細は下の本文に従う。
+<!-- @end -->
 
 1. `design-rule.md` 読込
 2. レビュー対象ファイル / 差分読込→対象言語・フレームワーク慣用規約把握。既存コード 公式スタイルガイド・主要 linter/formatter 設定有無を先に確認、有→判定基準として優先。根拠薄い（一般論のみ）指摘 = Suggestion 止まり。Critical/Warning への格上げしない

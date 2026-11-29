@@ -92,7 +92,9 @@ flowchart TD
     class S6b,S7c user
 ```
 
+<!-- @import plugins/matagi/prompt-commons/transition-note.md -->
 遷移は図に従い、判定基準・詳細は下の本文に従う。
+<!-- @end -->
 
 凡例: 黄 = ユーザーの確認・承認
 

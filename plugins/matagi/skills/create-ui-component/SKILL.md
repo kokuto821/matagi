@@ -62,7 +62,9 @@ flowchart TD
     S5a --> END
 ```
 
+<!-- @import plugins/matagi/prompt-commons/transition-note.md -->
 遷移は図に従い、判定基準・詳細は下の本文に従う。
+<!-- @end -->
 
 ### 1. 索引を読み、扱うコンポーネントを特定する
 

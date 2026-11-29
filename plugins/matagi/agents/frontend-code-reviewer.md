@@ -56,7 +56,9 @@ flowchart TD
     S5c --> END
 ```
 
+<!-- @import plugins/matagi/prompt-commons/transition-note.md -->
 遷移は図に従い、判定基準・詳細は下の本文に従う。
+<!-- @end -->
 
 1. `plugins/matagi/shared-rules/coding-conventions/coding-rule.md` 読込
 2. レビュー対象ファイル / 差分読込→文脈把握
@@ -66,7 +68,9 @@ flowchart TD
 
 ## チェック観点
 
+<!-- @import plugins/matagi/prompt-commons/mechanical-items-note.md -->
 機械的判定可能項目の扱い（除外指示有無での分岐）= 上記本文参照（再掲せず）。以下 文脈依存・レビューでしか検出できない項目のみ。
+<!-- @end -->
 
 - **命名**: 省略名不使用
 - **型**: `unknown`＋型ガード活用、`FC<Props>`、型プロパティ TSDOC

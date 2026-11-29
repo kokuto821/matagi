@@ -49,7 +49,9 @@ flowchart TD
     S4c --> END
 ```
 
+<!-- @import plugins/matagi/prompt-commons/transition-note.md -->
 遷移は図に従い、判定基準・詳細は下の本文に従う。
+<!-- @end -->
 
 1. `design-rule.md` 読込→レビュー対象コード読込
 2. `design-rule.md`「判断の観点」表沿って各原則逸脱走査
