@@ -1,0 +1,66 @@
+[
+  {
+    "query": "このスキルの SKILL.md で、プロンプトで毎回モデルにやらせてるけど、スクリプトに移せる処理がないか探してほしい",
+    "should_trigger": true
+  },
+  {
+    "query": "agents/ 配下のサブエージェント定義を見て、決定論的に判定できる箇所を洗い出してくれる？",
+    "should_trigger": true
+  },
+  {
+    "query": "AGENTS.md の手順の中に、機械的にチェックできるのにモデルに任せている部分がないか、確認してもらえますか",
+    "should_trigger": true
+  },
+  {
+    "query": "ファイル名の照合とか件数の上限チェックとか、毎回プロンプトでチェックさせてるんだけど、あれ機械化できないかな。レビューして",
+    "should_trigger": true
+  },
+  {
+    "query": "スキルの中で、モデルの判断が要らない処理を指摘してほしい。スクリプトにすべきものの候補だけ挙げて、直さなくていい",
+    "should_trigger": true
+  },
+  {
+    "query": "rules/ の指示文を determinism-rule に照らしてチェックして。スクリプト化できる処理の見逃しがないか見たい",
+    "should_trigger": true
+  },
+  {
+    "query": "CLAUDE.md に書いた「コミット前に必ずこの項目を確認する」系のチェックリスト、決定論的に判定できるものはスクリプトに置き換えたい。どれが対象になりそう？",
+    "should_trigger": true
+  },
+  {
+    "query": "このエージェント定義を、プロンプトからスクリプトに移すべき処理がないかという視点で監査して。重大度つきで頼む",
+    "should_trigger": true
+  },
+  {
+    "query": "AGENTS.md や rules・hooks の使い分けが適切か、ステアリング手法の選択をレビューして。フック化すべき規約が Markdown のままになってないかも見てほしい",
+    "should_trigger": false
+  },
+  {
+    "query": "この SKILL.md の指示文をレビューして。prompt-* ルールに沿って書けているか、曖昧な表現がないかを指摘してほしい",
+    "should_trigger": false
+  },
+  {
+    "query": "スキルのコンテキスト設計をレビューして。常時読み込まれる文量や、注意予算の使い方に問題がないか見てほしい",
+    "should_trigger": false
+  },
+  {
+    "query": "「PR の説明文を整える」スキルを新しく作りたい。命名規則とテンプレートに従って SKILL.md を生成して",
+    "should_trigger": false
+  },
+  {
+    "query": "このスキルの evals を回して、スキルあり・なしの比較ベンチマークを取って、発火精度も測ってほしい",
+    "should_trigger": false
+  },
+  {
+    "query": "scripts/check-frontmatter.mts を新しく書いて。SKILL.md の frontmatter に name と description があるか検証して、なければ終了コード 1 で落ちるようにしてほしい",
+    "should_trigger": false
+  },
+  {
+    "query": "この PR の差分をコードレビューして。バグや境界値の漏れがないか見てほしい",
+    "should_trigger": false
+  },
+  {
+    "query": "週次の進捗報告メールの文面を、丁寧な言い回しで下書きして",
+    "should_trigger": false
+  }
+]
