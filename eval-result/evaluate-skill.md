@@ -9,11 +9,10 @@
 
 ## 評価モデル
 
-claude-sonnet-5-5 / effort medium
-
-- 実行・採点とも subagent はセッションのモデルを継承
-- 実行 subagent の effort: セッションの medium を継承
-- 採点 subagent の effort: `lower` 指定で low
+| 役割 | モデル | effort |
+|------|--------|--------|
+| 実行 | claude-sonnet-5-5 | medium（継承） |
+| 採点 | claude-sonnet-5-5 | low（指定） |
 
 ## 改善案
 
