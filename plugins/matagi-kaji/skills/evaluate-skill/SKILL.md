@@ -153,7 +153,7 @@ skill-creator「Description Optimization」節の Step 1〜3 に従い、発火�
 
 ### 6. 結果と改善案を報告する
 
-結果と改善案を提示。`reference/eval-result.md` の書式で、要約 md を書く（書式 = `reference/eval-result.md`）。反映 = `create-skill` 側で人が承認して実施する旨を伝える。
+結果と改善案を提示。要約 md を書く（規則 = `reference/eval-result.md`、骨格 = `reference/eval-result-template.md`）。反映 = `create-skill` 側で人が承認して実施する旨を伝える。
 
 ## 出力
 
