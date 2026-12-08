@@ -28,6 +28,8 @@ const MESSAGE_PATTERN = new RegExp(
   `^#(\\d+|x) (${PREFIXES.join("|")}): .+のため.+する$`,
 );
 
+const ISSUE_PATTERN = /^(\d+|x)$/;
+
 /** 1 行目のみを検査する。純関数。expectedIssue があれば `#` 直後の値との完全一致も要求する。 */
 export const checkMessage = (
   message: string,
@@ -80,6 +82,11 @@ const main = (): void => {
     if (arg === "--issue") {
       i++;
       if (i >= args.length) usageError("--issue に値がありません");
+      if (issue !== undefined)
+        usageError("--issue は 1 回だけ指定してください");
+      if (!ISSUE_PATTERN.test(args[i])) {
+        usageError(`--issue は数字または x で指定してください: ${args[i]}`);
+      }
       issue = args[i];
     } else if (arg.startsWith("--")) {
       usageError(`未知のオプションです: ${arg}`);

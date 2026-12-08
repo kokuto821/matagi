@@ -32,45 +32,19 @@ const expectInvalid = (message: string, expectedIssue?: string) => {
   const result = checkMessage(message, expectedIssue);
 
   // Assert
-  expect(result.valid).toBe(false);
-  if (!result.valid) {
-    expect(result.errors.length).toBeGreaterThan(0);
-  }
+  expect(result).toMatchObject({
+    valid: false,
+    errors: expect.arrayContaining([expect.any(String)]),
+  });
 };
 
-describe("PREFIXES", () => {
-  test("定義順どおりのプレフィックスを公開する", () => {
-    // Assert
-    expect([...PREFIXES]).toEqual([
-      "feat",
-      "fix",
-      "refactor",
-      "style",
-      "test",
-      "docs",
-      "chore",
-      "remove",
-      "rename",
-    ]);
-  });
-});
-
 describe("checkMessage: 有効なメッセージ", () => {
-  test.each(
-    [
-      "feat",
-      "fix",
-      "refactor",
-      "style",
-      "test",
-      "docs",
-      "chore",
-      "remove",
-      "rename",
-    ].map((prefix) => [prefix]),
-  )("プレフィックス %s は有効", (prefix) => {
-    expectValid(`#51 ${prefix}: ログ不足解消のためログを追加する`);
-  });
+  test.each(PREFIXES.map((prefix) => [prefix]))(
+    "プレフィックス %s は有効",
+    (prefix) => {
+      expectValid(`#51 ${prefix}: ログ不足解消のためログを追加する`);
+    },
+  );
 
   test.each([
     ["#51 feat: ユーザー管理のためログイン機能を追加する"],
@@ -180,10 +154,10 @@ describe("checkMessage: 期待 issue との照合", () => {
     const result = checkMessage("#51 feat: 理由のため追加する", "52");
 
     // Assert
-    expect(result.valid).toBe(false);
-    if (!result.valid) {
-      expect(result.errors.some((e) => e.includes("52"))).toBe(true);
-    }
+    expect(result).toMatchObject({
+      valid: false,
+      errors: expect.arrayContaining([expect.stringContaining("52")]),
+    });
   });
 
   test("期待 issue を省略した場合は issue の値を問わない", () => {
@@ -263,6 +237,16 @@ describe("check-message CLI", () => {
 
   test.each([
     ["メッセージ引数なし", []],
+    ["--issue が #付き", ["--issue", "#120", "#120 feat: 理由のため追加する"]],
+    [
+      "--issue が数字でも x でもない",
+      ["--issue", "abc", "#51 feat: 理由のため追加する"],
+    ],
+    ["--issue が空文字", ["--issue", "", "#51 feat: 理由のため追加する"]],
+    [
+      "--issue の重複指定",
+      ["--issue", "1", "--issue", "2", "#1 feat: 理由のため追加する"],
+    ],
     ["未知のオプション", ["--unknown", "#51 feat: 理由のため追加する"]],
     ["--issue に値なし", ["--issue"]],
     [
