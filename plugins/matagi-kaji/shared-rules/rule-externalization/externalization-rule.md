@@ -50,7 +50,7 @@ SKILL.md には「`reference/<content>.md` を参照すること」の1行を残
 
 確認項目:
 
-- 「参照するルール・テンプレート」テーブルにルールパスが載っているか
+- 索引・参照パスの機械的同期は `plugins/matagi-kaji/scripts/check-index.ts` で検査する（`create-skill/SKILL.md` のテーブル掲載対象は手順上の役割判断を伴うため手動確認）
 - 手順中に当該ルールに従う指示があるか
 
 漏れあり → create-skill を更新。

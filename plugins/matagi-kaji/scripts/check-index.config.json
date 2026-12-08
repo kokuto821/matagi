@@ -1,0 +1,28 @@
+{
+  "indexExclusions": [
+    {
+      "path": "plugins/matagi-kaji/shared-rules/context-engineering/assembly-rule.md",
+      "reason": "AGENTS.md では plugins/matagi-kaji/shared-rules/context-engineering/README.md 経由で間接索引されている"
+    },
+    {
+      "path": "plugins/matagi-kaji/shared-rules/context-engineering/budget-rule.md",
+      "reason": "AGENTS.md では plugins/matagi-kaji/shared-rules/context-engineering/README.md 経由で間接索引されている"
+    },
+    {
+      "path": "plugins/matagi-kaji/shared-rules/context-engineering/long-horizon-rule.md",
+      "reason": "AGENTS.md では plugins/matagi-kaji/shared-rules/context-engineering/README.md 経由で間接索引されている"
+    },
+    {
+      "path": "plugins/matagi-kaji/shared-rules/context-engineering/retrieval-rule.md",
+      "reason": "AGENTS.md では plugins/matagi-kaji/shared-rules/context-engineering/README.md 経由で間接索引されている"
+    },
+    {
+      "path": "plugins/matagi-kaji/shared-rules/context-engineering/tool-design-rule.md",
+      "reason": "AGENTS.md では plugins/matagi-kaji/shared-rules/context-engineering/README.md 経由で間接索引されている"
+    },
+    {
+      "path": "plugins/matagi/shared-rules/ui-design/styling-rule/button-rule.md",
+      "reason": "AGENTS.md では plugins/matagi/shared-rules/ui-design/README.md 経由で間接索引されている"
+    }
+  ]
+}
