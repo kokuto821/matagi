@@ -129,11 +129,11 @@ classDef user fill:#fff3bf,stroke:#f08c00,color:#000
 classDef delegate fill:#d0ebff,stroke:#1971c2,color:#000
 ```
 
-図直下に次の固定文を1行置く: `遷移は図に従い、判定基準・詳細は下の本文に従う。`
+図直下に `plugins/matagi-kaji/prompt-commons/transition-note.md` の固定文を1行置く。
 
-色分けを付けた場合、その下に凡例の固定文を1行置く: `凡例: 黄 = ユーザーの確認・承認、青 = 他スキル・エージェントへの委譲`。使った色の項目のみ書く（黄だけ → `凡例: 黄 = ユーザーの確認・承認`、青だけ → `凡例: 青 = 他スキル・エージェントへの委譲`）。
+色分けを付けた場合、その下に凡例の固定文を1行置く。使った色の項目のみ書く（黄青併記 → `plugins/matagi-kaji/prompt-commons/legend-user-and-delegation.md`、青だけ → `plugins/matagi-kaji/prompt-commons/legend-delegation.md`、黄だけ → `凡例: 黄 = ユーザーの確認・承認`）。
 
-上記の固定文のうち `遷移は図に従い…`・青のみ・黄青併記の凡例は、`plugins/matagi-kaji/` 内の既存スキル・サブエージェントでは `plugins/matagi-kaji/prompt-commons/` の共通文言ファイル（`transition-note.md`・`legend-delegation.md`・`legend-user-and-delegation.md`）を `@import` で参照する（[[commonization-rule]]）。プロンプト内の文言の正 = 共通文言ファイル。本節の固定文は参照用の写し。改訂は「共通文言ファイルを編集 → `expand` → 本節とテンプレートの素の固定文を手で揃える」の順に行う（この手同期は `check` の対象外）。黄のみの凡例は短文のため `@import` 化せず素の固定文のままとする。テンプレート自体は、複製先に共通文言ファイルが無いため `@import` を使わず、素の固定文のまま置く。
+上記のうち `transition-note.md`・`legend-delegation.md`・`legend-user-and-delegation.md` は、`plugins/matagi-kaji/` 内の既存スキル・サブエージェントでは `@import` で参照する（[[commonization-rule]]）。プロンプト内の文言の正 = 共通文言ファイル。テンプレート自体は複製先に共通文言ファイルが無いため `@import` を使わず素の固定文のまま置き、改訂時は「共通文言ファイルを編集 → `expand` → テンプレートの素の固定文を揃え、`prompt-commonization` の `check` で同期を検証する」の順に行う。黄のみの凡例は短文のため `@import` 化せず素の固定文のままとする。
 
 テンプレート配置の手順記述形式ポインタ（HTML コメント）は、スキル・サブエージェント生成後に削除可。
 
