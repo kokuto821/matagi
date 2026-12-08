@@ -1,0 +1,82 @@
+[
+  {
+    "file": "plugins/matagi-kaji/skills/evaluate-skill/SKILL.md",
+    "rule": "decision-edge-count"
+  },
+  {
+    "file": "plugins/matagi-kaji/skills/evaluate-skill/SKILL.md",
+    "rule": "decision-edge-label"
+  },
+  {
+    "file": "plugins/matagi-kaji/skills/evaluate-skill/SKILL.md",
+    "rule": "decision-edge-label"
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "decision-edge-count"
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "decision-edge-label"
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "decision-edge-label"
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "node-id-format"
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "node-id-format"
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "node-id-format"
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "cross-lane-edge-in-subgraph"
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "cross-lane-edge-in-subgraph"
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "node-id-format"
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "node-id-format"
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "node-id-format"
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "cross-lane-edge-in-subgraph"
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "cross-lane-edge-in-subgraph"
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "same-lane-edge-outside-subgraph"
+  },
+  {
+    "file": "plugins/matagi/skills/hikitsugi/SKILL.md",
+    "rule": "procedure-mermaid-missing"
+  },
+  {
+    "file": "plugins/matagi/skills/openspec-workflow/SKILL.md",
+    "rule": "subgraph-sequence"
+  },
+  {
+    "file": "plugins/matagi/skills/strict-mode/SKILL.md",
+    "rule": "procedure-mermaid-missing"
+  }
+]
