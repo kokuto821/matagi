@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -12,6 +12,7 @@ const CLI_PATH = resolve(__dirname, "../eval-cli.ts");
 const runCli = (
   args: string[],
   cwd?: string,
+  env?: NodeJS.ProcessEnv,
 ): { status: number; stdout: string; stderr: string } => {
   try {
     const stdout = execFileSync(
@@ -19,6 +20,7 @@ const runCli = (
       ["--experimental-strip-types", CLI_PATH, ...args],
       {
         cwd,
+        env,
         encoding: "utf-8",
         stdio: ["ignore", "pipe", "pipe"],
       },
@@ -162,6 +164,79 @@ describe("evaluate-skill CLI", () => {
         expect(noKey.reason).toBe("default-output-dir");
       }
     });
+
+    it("絶対パス指定でも plugins/ 配下判定が正しく動く", () => {
+      const outsideAbs = resolve(tempDir, "abs-eval-out");
+      const okRes = resolveOutputDir({
+        repoRoot: tempDir,
+        userDir: outsideAbs,
+      });
+      expect(okRes).toEqual({
+        status: "ok",
+        source: "user",
+        outputDir: outsideAbs,
+        resolvedDir: outsideAbs,
+        underPlugins: false,
+      });
+
+      const insidePluginsAbs = resolve(tempDir, "plugins/matagi-kaji/evals");
+      const ngRes = resolveOutputDir({
+        repoRoot: tempDir,
+        userDir: insidePluginsAbs,
+      });
+      expect(ngRes.status).toBe("needs-confirm");
+      if (ngRes.status === "needs-confirm") {
+        expect(ngRes.reason).toBe("under-plugins");
+        expect(ngRes.underPlugins).toBe(true);
+      }
+    });
+
+    it("設定ファイルのルートが JSON オブジェクト以外なら abort を返す", () => {
+      mkdirSync(join(tempDir, ".claude"), { recursive: true });
+      for (const nonObject of [[], "str", 123, null, true]) {
+        writeFileSync(
+          join(tempDir, ".claude/matagi-kaji-settings.json"),
+          JSON.stringify(nonObject),
+        );
+        const result = resolveOutputDir({ repoRoot: tempDir });
+        expect(result.status).toBe("abort");
+        if (result.status === "abort") {
+          expect(result.reason).toBe("invalid-settings");
+        }
+      }
+    });
+
+    it("先頭の ~ および ~/ を os.homedir() に展開して解決する", () => {
+      const home = homedir();
+      const bareRes = resolveOutputDir({
+        repoRoot: tempDir,
+        userDir: "~",
+      });
+      expect(bareRes.status).toBe("ok");
+      if (bareRes.status === "ok") {
+        expect(bareRes.resolvedDir).toBe(home);
+      }
+
+      const subRes = resolveOutputDir({
+        repoRoot: tempDir,
+        userDir: "~/my-evals",
+      });
+      expect(subRes.status).toBe("ok");
+      if (subRes.status === "ok") {
+        expect(subRes.resolvedDir).toBe(resolve(home, "my-evals"));
+      }
+
+      mkdirSync(join(tempDir, ".claude"), { recursive: true });
+      writeFileSync(
+        join(tempDir, ".claude/matagi-kaji-settings.json"),
+        JSON.stringify({ evalOutputDir: "~/settings-evals" }),
+      );
+      const settingsRes = resolveOutputDir({ repoRoot: tempDir });
+      expect(settingsRes.status).toBe("ok");
+      if (settingsRes.status === "ok") {
+        expect(settingsRes.resolvedDir).toBe(resolve(home, "settings-evals"));
+      }
+    });
   });
 
   describe("nextIteration", () => {
@@ -191,6 +266,20 @@ describe("evaluate-skill CLI", () => {
       });
       expect(result.existingIterations).toEqual([1, 3, 10]);
       expect(result.nextIteration).toBe(11);
+    });
+
+    it("outputDir の先頭 ~/ を os.homedir() に展開する", () => {
+      const iterRoot = join(tempDir, "evals/iterations/my-skill");
+      mkdirSync(join(iterRoot, "iteration-2"), { recursive: true });
+      const res = runCli(
+        ["next-iteration", "--output-dir", "~/evals", "--skill", "my-skill"],
+        undefined,
+        { ...process.env, HOME: tempDir },
+      );
+      expect(res.status).toBe(0);
+      const parsed = JSON.parse(res.stdout.trim());
+      expect(parsed.nextIteration).toBe(3);
+      expect(parsed.iterationDir).toBe(join(iterRoot, "iteration-3"));
     });
   });
 
@@ -385,6 +474,215 @@ describe("evaluate-skill CLI", () => {
         ]);
       }
     });
+
+    it("合算 pass 率と run 平均の差があるとき passRateDiscrepancy が true になる", () => {
+      const benchmarkPath = join(tempDir, "benchmark-discrepancy.json");
+      writeFileSync(
+        benchmarkPath,
+        JSON.stringify({
+          runs: [
+            {
+              eval_id: 1,
+              configuration: "with_skill",
+              result: {
+                pass_rate: 1.0,
+                passed: 1,
+                total: 1,
+                time_seconds: 10,
+                tokens: 1000,
+              },
+            },
+            {
+              eval_id: 2,
+              configuration: "with_skill",
+              result: {
+                pass_rate: 0.0,
+                passed: 0,
+                total: 9,
+                time_seconds: 10,
+                tokens: 1000,
+              },
+            },
+            {
+              eval_id: 1,
+              configuration: "without_skill",
+              result: {
+                pass_rate: 0.5,
+                passed: 1,
+                total: 2,
+                time_seconds: 10,
+                tokens: 1000,
+              },
+            },
+          ],
+        }),
+      );
+      const res = summarize({ benchmarkPath });
+      expect(res.status).toBe("ok");
+      if (res.status === "ok" && res.benchmark && res.eval) {
+        expect(res.eval.withSkill.percent).toBe(10);
+        expect(res.benchmark.withSkill.passRatePercent).toBe(50);
+        expect(res.benchmark.passRateDiscrepancy).toBe(true);
+      }
+    });
+
+    it("passed > total や pass_rate が [0,1] 範囲外の benchmark は invalid を返す", () => {
+      const overPassedPath = join(tempDir, "benchmark-over.json");
+      writeFileSync(
+        overPassedPath,
+        JSON.stringify({
+          runs: [
+            {
+              eval_id: 1,
+              configuration: "with_skill",
+              result: {
+                pass_rate: 1.0,
+                passed: 6,
+                total: 5,
+                time_seconds: 10,
+                tokens: 1000,
+              },
+            },
+            {
+              eval_id: 1,
+              configuration: "without_skill",
+              result: {
+                pass_rate: 0.5,
+                passed: 1,
+                total: 2,
+                time_seconds: 10,
+                tokens: 1000,
+              },
+            },
+          ],
+        }),
+      );
+      const overRes = summarize({ benchmarkPath: overPassedPath });
+      expect(overRes.status).toBe("invalid");
+
+      for (const badRate of [-0.1, 1.1]) {
+        const badRatePath = join(tempDir, `benchmark-rate-${badRate}.json`);
+        writeFileSync(
+          badRatePath,
+          JSON.stringify({
+            runs: [
+              {
+                eval_id: 1,
+                configuration: "with_skill",
+                result: {
+                  pass_rate: badRate,
+                  passed: 1,
+                  total: 2,
+                  time_seconds: 10,
+                  tokens: 1000,
+                },
+              },
+              {
+                eval_id: 1,
+                configuration: "without_skill",
+                result: {
+                  pass_rate: 0.5,
+                  passed: 1,
+                  total: 2,
+                  time_seconds: 10,
+                  tokens: 1000,
+                },
+              },
+            ],
+          }),
+        );
+        const rateRes = summarize({ benchmarkPath: badRatePath });
+        expect(rateRes.status).toBe("invalid");
+      }
+    });
+
+    it("不正・空の benchmark / trigger JSON は invalid を返し CLI は exit 1 になる", () => {
+      const emptyBenchmark = join(tempDir, "empty-benchmark.json");
+      writeFileSync(emptyBenchmark, JSON.stringify({ runs: [] }));
+      expect(summarize({ benchmarkPath: emptyBenchmark }).status).toBe(
+        "invalid",
+      );
+      expect(runCli(["summarize", "--benchmark", emptyBenchmark]).status).toBe(
+        1,
+      );
+
+      const brokenBenchmark = join(tempDir, "broken-benchmark.json");
+      writeFileSync(brokenBenchmark, "{ broken");
+      expect(summarize({ benchmarkPath: brokenBenchmark }).status).toBe(
+        "invalid",
+      );
+      expect(runCli(["summarize", "--benchmark", brokenBenchmark]).status).toBe(
+        1,
+      );
+
+      const emptyTrigger = join(tempDir, "empty-trigger.json");
+      writeFileSync(emptyTrigger, JSON.stringify([]));
+      expect(summarize({ triggerPath: emptyTrigger }).status).toBe("invalid");
+      expect(runCli(["summarize", "--trigger", emptyTrigger]).status).toBe(1);
+
+      const brokenTrigger = join(tempDir, "broken-trigger.json");
+      writeFileSync(brokenTrigger, "{ broken");
+      expect(summarize({ triggerPath: brokenTrigger }).status).toBe("invalid");
+      expect(runCli(["summarize", "--trigger", brokenTrigger]).status).toBe(1);
+    });
+
+    it("--benchmark と --trigger を同時に指定して両方集計でき ~/ も展開する", () => {
+      const benchmarkPath = join(tempDir, "both-benchmark.json");
+      writeFileSync(
+        benchmarkPath,
+        JSON.stringify({
+          runs: [
+            {
+              eval_id: 1,
+              configuration: "with_skill",
+              result: {
+                pass_rate: 1.0,
+                passed: 2,
+                total: 2,
+                time_seconds: 10,
+                tokens: 1000,
+              },
+            },
+            {
+              eval_id: 1,
+              configuration: "without_skill",
+              result: {
+                pass_rate: 0.5,
+                passed: 1,
+                total: 2,
+                time_seconds: 10,
+                tokens: 1000,
+              },
+            },
+          ],
+        }),
+      );
+      const triggerPath = join(tempDir, "both-trigger.json");
+      writeFileSync(
+        triggerPath,
+        JSON.stringify([
+          { query: "q1", should_trigger: true, triggers: 3, runs: 3 },
+        ]),
+      );
+
+      const res = runCli(
+        [
+          "summarize",
+          "--benchmark",
+          "~/both-benchmark.json",
+          "--trigger",
+          "~/both-trigger.json",
+        ],
+        undefined,
+        { ...process.env, HOME: tempDir },
+      );
+      expect(res.status).toBe(0);
+      const parsed = JSON.parse(res.stdout.trim());
+      expect(parsed.status).toBe("ok");
+      expect(parsed.eval.verdict).toBe("PASS");
+      expect(parsed.benchmark).toBeDefined();
+      expect(parsed.trigger.totalQueries).toBe(1);
+    });
   });
 
   describe("CLI 実行", () => {
@@ -418,6 +716,19 @@ describe("evaluate-skill CLI", () => {
       expect(ioRes.status).toBe(2);
       expect(ioRes.stdout).toBe("");
       expect(ioRes.stderr).not.toBe("");
+
+      for (const badSkill of [".", "..", "a/b", "a\\b"]) {
+        const badSkillRes = runCli([
+          "next-iteration",
+          "--output-dir",
+          tempDir,
+          "--skill",
+          badSkill,
+        ]);
+        expect(badSkillRes.status).toBe(2);
+        expect(badSkillRes.stdout).toBe("");
+        expect(badSkillRes.stderr).not.toBe("");
+      }
     });
   });
 });

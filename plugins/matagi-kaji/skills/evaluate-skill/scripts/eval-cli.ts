@@ -15,6 +15,7 @@
  */
 
 import { readdirSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { isDirectRun } from "../../../../matagi/scripts/is-direct-run.ts";
 
@@ -22,6 +23,13 @@ const DEFAULT_OUTPUT_DIR = "eval-result";
 const DEFAULT_SETTINGS_REL = ".claude/matagi-kaji-settings.json";
 const PASS_THRESHOLD_NUM = 9;
 const PASS_THRESHOLD_DEN = 10;
+const SKILL_NAME_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+const expandHome = (inputPath: string): string => {
+  if (inputPath === "~") return homedir();
+  if (inputPath.startsWith("~/")) return join(homedir(), inputPath.slice(2));
+  return inputPath;
+};
 
 export type ResolveOutputDirOptions = {
   repoRoot: string;
@@ -150,7 +158,7 @@ const buildPathResult = (
   outputDir: string,
   source: "user" | "settings",
 ): ResolveOutputDirResult => {
-  const resolvedDir = resolve(repoRoot, outputDir);
+  const resolvedDir = resolve(repoRoot, expandHome(outputDir));
   if (isUnderDir(resolvedDir, join(repoRoot, "plugins"))) {
     return {
       status: "needs-confirm",
@@ -176,14 +184,14 @@ const buildPathResult = (
 export const resolveOutputDir = (
   options: ResolveOutputDirOptions,
 ): ResolveOutputDirResult => {
-  const repoRoot = resolve(options.repoRoot);
+  const repoRoot = resolve(expandHome(options.repoRoot));
 
   if (options.userDir !== undefined) {
     return buildPathResult(repoRoot, options.userDir, "user");
   }
 
   const settingsPath = options.settingsPath
-    ? resolve(repoRoot, options.settingsPath)
+    ? resolve(repoRoot, expandHome(options.settingsPath))
     : join(repoRoot, DEFAULT_SETTINGS_REL);
 
   let rawSettings: string | undefined;
@@ -253,7 +261,11 @@ export const resolveOutputDir = (
 export const nextIteration = (
   options: NextIterationOptions,
 ): NextIterationResult => {
-  const iterationsDir = join(options.outputDir, "iterations", options.skill);
+  const iterationsDir = join(
+    expandHome(options.outputDir),
+    "iterations",
+    options.skill,
+  );
   let entries: import("node:fs").Dirent[];
   try {
     entries = readdirSync(iterationsDir, { withFileTypes: true });
@@ -341,6 +353,7 @@ const parseBenchmarkRuns = (data: unknown): ParsedBenchmarkRun[] | null => {
       r.passed < 0 ||
       !isFiniteNumber(r.total) ||
       r.total <= 0 ||
+      r.passed > r.total ||
       !isFiniteNumber(r.time_seconds) ||
       r.time_seconds < 0 ||
       !isFiniteNumber(r.tokens) ||
@@ -348,7 +361,10 @@ const parseBenchmarkRuns = (data: unknown): ParsedBenchmarkRun[] | null => {
     ) {
       return null;
     }
-    if (r.pass_rate !== undefined && !isFiniteNumber(r.pass_rate)) {
+    if (
+      r.pass_rate !== undefined &&
+      (!isFiniteNumber(r.pass_rate) || r.pass_rate < 0 || r.pass_rate > 1)
+    ) {
       return null;
     }
     runs.push({
@@ -630,7 +646,7 @@ export const summarize = (options: {
     | undefined;
 
   if (options.benchmarkPath !== undefined) {
-    const raw = readFileSync(options.benchmarkPath, "utf-8");
+    const raw = readFileSync(expandHome(options.benchmarkPath), "utf-8");
     let parsed: unknown;
     try {
       parsed = JSON.parse(raw);
@@ -654,7 +670,7 @@ export const summarize = (options: {
   }
 
   if (options.triggerPath !== undefined) {
-    const raw = readFileSync(options.triggerPath, "utf-8");
+    const raw = readFileSync(expandHome(options.triggerPath), "utf-8");
     let parsed: unknown;
     try {
       parsed = JSON.parse(raw);
@@ -743,7 +759,7 @@ const main = (): void => {
           "next-iteration には --output-dir と --skill が必須です",
         );
       }
-      if (skill.includes("/") || skill.includes("\\") || skill.includes("..")) {
+      if (!SKILL_NAME_PATTERN.test(skill)) {
         throw new CliUsageError(`不正なスキル名です: ${skill}`);
       }
       const result = nextIteration({ outputDir, skill });
