@@ -8,7 +8,6 @@ matagi のディレクトリ構成と読み込みの仕組みを記す。
 matagi/
 ├── plugins/matagi/   ← すべてのコンテンツの source of truth
 │   ├── skills/                 ← Claude Code スキル（SKILL.md）
-│   ├── rules/                  ← コアルール（必読・.claude/rules へ symlink）
 │   ├── shared-rules/           ← 参照層（任意タイミングで参照）
 │   ├── documents/              ← 調査・参考ドキュメント
 │   ├── knowledge/              ← 経験・知見メモ
@@ -32,7 +31,6 @@ matagi/
 ├── .claude-plugin/             ← マーケットプレイスカタログ（marketplace.json）
 │
 └── .claude/                    ← Claude Code 設定（settings.local.json）
-    └── rules → plugins/matagi/rules  ← コアの symlink（開発時のみ）
 ```
 
 フック（`hooks/`）はプラグインマニフェスト `plugins/matagi/.claude-plugin/plugin.json` の `hooks` セクションで配線し、パスは `${CLAUDE_PLUGIN_ROOT}` 起点で書く。
