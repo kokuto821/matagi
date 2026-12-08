@@ -1,0 +1,97 @@
+[
+  {
+    "file": "plugins/matagi-kaji/skills/evaluate-skill/SKILL.md",
+    "rule": "decision-edge-count",
+    "line": 63
+  },
+  {
+    "file": "plugins/matagi-kaji/skills/evaluate-skill/SKILL.md",
+    "rule": "decision-edge-label",
+    "line": 94
+  },
+  {
+    "file": "plugins/matagi-kaji/skills/evaluate-skill/SKILL.md",
+    "rule": "decision-edge-label",
+    "line": 95
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "decision-edge-count",
+    "line": 100
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "decision-edge-label",
+    "line": 106
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "decision-edge-label",
+    "line": 110
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "node-id-format",
+    "line": 118
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "node-id-format",
+    "line": 119
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "node-id-format",
+    "line": 120
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "cross-lane-edge-in-subgraph",
+    "line": 121
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "cross-lane-edge-in-subgraph",
+    "line": 122
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "node-id-format",
+    "line": 126
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "node-id-format",
+    "line": 127
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "node-id-format",
+    "line": 128
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "cross-lane-edge-in-subgraph",
+    "line": 129
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "cross-lane-edge-in-subgraph",
+    "line": 130
+  },
+  {
+    "file": "plugins/matagi/skills/hikitsugi/SKILL.md",
+    "rule": "procedure-mermaid-missing",
+    "line": 12
+  },
+  {
+    "file": "plugins/matagi/skills/openspec-workflow/SKILL.md",
+    "rule": "subgraph-sequence",
+    "line": 34
+  },
+  {
+    "file": "plugins/matagi/skills/strict-mode/SKILL.md",
+    "rule": "procedure-mermaid-missing",
+    "line": 16
+  }
+]
