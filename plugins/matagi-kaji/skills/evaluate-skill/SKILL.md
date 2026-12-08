@@ -61,7 +61,7 @@ flowchart TD
         S3c{"中断が必要か？"}
         S3d["理由を伝えて中断する"]
         S3e{"確認や再指定が必要か？"}
-        S3f["ユーザーに確認または再指定を求める"]
+        S3f["ユーザーに確認・再指定を求め --user-dir を渡して再実行する"]
         S3g["next-iteration で番号を採番する"]
         S3h{"eval を含むか？"}
         S3a --> S3b
@@ -149,7 +149,7 @@ skill-creator が未導入です。.claude/settings.json の enabledPlugins に
 - 出力先を必ずスクリプトで確定する（skill-creator の既定は使わない）:
   `node --experimental-strip-types "${CLAUDE_SKILL_DIR}/scripts/eval-cli.ts" resolve-output-dir [--user-dir <ユーザー指定パス>]`
   - exit 0 (`ok`): 返却された `outputDir` を採用する。
-  - exit 1: 返却された `status` / `reason` に従う（`abort` = 理由を伝えて中断、`needs-confirm` = `message` を提示してユーザーに確認・別パス指定を求め、再実行する）。
+  - exit 1: 返却された `status` / `reason` に従う（`abort` = 理由を伝えて中断、`needs-confirm` = `message` を提示してユーザーに確認・別パス指定を求め、確定したパスを `--user-dir <確定パス>`（例: `--user-dir eval-result`）に渡して再実行する）。
   - exit 2: stderr を報告して停止する。
 - iteration 番号を必ずスクリプトで採番する:
   `node --experimental-strip-types "${CLAUDE_SKILL_DIR}/scripts/eval-cli.ts" next-iteration --output-dir <出力先> --skill <対象スキル名>`
