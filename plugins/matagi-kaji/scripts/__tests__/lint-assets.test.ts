@@ -86,6 +86,25 @@ describe("parseFrontmatter", () => {
     });
   });
 
+  test("YAML リストをカンマ区切り文字列として解析できる", () => {
+    const content = [
+      "---",
+      "name: my-reviewer",
+      "description: レビュー役",
+      "tools:",
+      "  - Read",
+      "  - Grep # コメント",
+      "  - Glob",
+      "---",
+    ].join("\n");
+
+    expect(parseFrontmatter(content)).toEqual({
+      name: "my-reviewer",
+      description: "レビュー役",
+      tools: "Read, Grep, Glob",
+    });
+  });
+
   test("フロントマターが無い・閉じていない場合は null を返す", () => {
     expect(parseFrontmatter("# no frontmatter\n")).toBeNull();
     expect(parseFrontmatter("---\nname: unclosed\n")).toBeNull();
@@ -259,7 +278,7 @@ describe("lintSkillAsset", () => {
 
 describe("lintAgentAsset", () => {
   test("規約に適合するエージェントは 500 行以上でも違反なし", () => {
-    const content = `---\nname: code-reviewer\ndescription: レビュー役\n---\n${"line\n".repeat(510)}`;
+    const content = `---\nname: code-reviewer\ndescription: レビュー役\ntools: Read, Grep, Glob, Bash\n---\n${"line\n".repeat(510)}`;
     expect(
       lintAgentAsset({
         file: "plugins/matagi/agents/code-reviewer.md",
@@ -280,6 +299,76 @@ describe("lintAgentAsset", () => {
       "frontmatter-name-mismatch",
     ]);
   });
+
+  test("*-reviewer エージェントで tools 欠落・空を検出する", () => {
+    for (const content of [
+      "---\nname: code-reviewer\ndescription: レビュー役\n---\n",
+      "---\nname: code-reviewer\ndescription: レビュー役\ntools: \n---\n",
+      "---\nname: code-reviewer\ndescription: レビュー役\ntools: , \n---\n",
+    ]) {
+      const violations = lintAgentAsset({
+        file: "plugins/matagi/agents/code-reviewer.md",
+        fileStem: "code-reviewer",
+        content,
+      });
+      expect(violations.map((v) => v.rule)).toEqual([
+        "reviewer-tools-required",
+      ]);
+    }
+  });
+
+  test.each(["Edit", "Write", "NotebookEdit", "Agent"])(
+    "*-reviewer エージェントの tools に禁止ツール %s（カンマ区切り）が含まれると違反",
+    (forbiddenTool) => {
+      const violations = lintAgentAsset({
+        file: "plugins/matagi/agents/code-reviewer.md",
+        fileStem: "code-reviewer",
+        content: `---\nname: code-reviewer\ndescription: レビュー役\ntools: Read, ${forbiddenTool} , Grep\n---\n`,
+      });
+      expect(violations.map((v) => v.rule)).toEqual([
+        "reviewer-tools-forbidden",
+      ]);
+    },
+  );
+
+  test("*-reviewer エージェントの YAML リスト形式 tools でも適合・禁止ツールを検査する", () => {
+    const okViolations = lintAgentAsset({
+      file: "plugins/matagi/agents/code-reviewer.md",
+      fileStem: "code-reviewer",
+      content:
+        "---\nname: code-reviewer\ndescription: レビュー役\ntools:\n  - Read\n  - Grep\n  - Glob\n  - Bash\n---\n",
+    });
+    expect(okViolations).toEqual([]);
+
+    const ngViolations = lintAgentAsset({
+      file: "plugins/matagi/agents/code-reviewer.md",
+      fileStem: "code-reviewer",
+      content:
+        "---\nname: code-reviewer\ndescription: レビュー役\ntools:\n  - Read\n  - Write\n---\n",
+    });
+    expect(ngViolations.map((v) => v.rule)).toEqual([
+      "reviewer-tools-forbidden",
+    ]);
+  });
+
+  test("*-reviewer 以外のエージェントは tools 省略や Edit/Write 指定でも違反にならない", () => {
+    expect(
+      lintAgentAsset({
+        file: "plugins/matagi/agents/coder.md",
+        fileStem: "coder",
+        content: "---\nname: coder\ndescription: 実装役\n---\n",
+      }),
+    ).toEqual([]);
+
+    expect(
+      lintAgentAsset({
+        file: "plugins/matagi/agents/coder.md",
+        fileStem: "coder",
+        content:
+          "---\nname: coder\ndescription: 実装役\ntools: Read, Edit, Write, Agent\n---\n",
+      }),
+    ).toEqual([]);
+  });
 });
 
 describe("lint-assets CLI", () => {
@@ -299,7 +388,7 @@ describe("lint-assets CLI", () => {
       writeFixture(
         dir,
         "plugins/sample/agents/good-reviewer.md",
-        "---\nname: good-reviewer\ndescription: 良いレビュアー\n---\n",
+        "---\nname: good-reviewer\ndescription: 良いレビュアー\ntools: Read, Grep, Glob, Bash\n---\n",
       );
 
       const result = runCli(dir);
