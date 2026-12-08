@@ -1,17 +1,5 @@
 [
   {
-    "file": "plugins/matagi-kaji/skills/evaluate-skill/SKILL.md",
-    "rule": "decision-edge-count"
-  },
-  {
-    "file": "plugins/matagi-kaji/skills/evaluate-skill/SKILL.md",
-    "rule": "decision-edge-label"
-  },
-  {
-    "file": "plugins/matagi-kaji/skills/evaluate-skill/SKILL.md",
-    "rule": "decision-edge-label"
-  },
-  {
     "file": "plugins/matagi/skills/commit/SKILL.md",
     "rule": "decision-edge-count"
   },

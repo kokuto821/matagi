@@ -57,15 +57,21 @@ flowchart TD
 
     subgraph L3["3 評価の種類と出力先を決める"]
         S3a["eval とベンチマーク trigger 評価のどれを行うか確認する"]
-        S3b{"設定ファイルは不正か？"}
-        S3c["理由を伝えて中断する"]
-        S3d["出力先を決める 設定が無ければ既定を示して確認する"]
-        S3e{"出力先は plugins 配下か？"}
+        S3b["resolve-output-dir で出力先を判定する"]
+        S3c{"中断が必要か？"}
+        S3d["理由を伝えて中断する"]
+        S3e{"確認や再指定が必要か？"}
+        S3f["ユーザーに確認または再指定を求める"]
+        S3g["next-iteration で番号を採番する"]
+        S3h{"eval を含むか？"}
         S3a --> S3b
-        S3b -->|YES| S3c
-        S3b -->|NO| S3d
-        S3d --> S3e
-        S3e -->|YES| S3d
+        S3b --> S3c
+        S3c -->|YES| S3d
+        S3c -->|NO| S3e
+        S3e -->|YES| S3f
+        S3f --> S3b
+        S3e -->|NO| S3g
+        S3g --> S3h
     end
 
     subgraph L4["4 eval とベンチマークを実行する"]
@@ -77,9 +83,11 @@ flowchart TD
     end
 
     subgraph L6["6 結果と改善案を報告する"]
+        S6d["summarize で数値を集計する"]
         S6a["結果の要約と改善案を提示する"]
         S6c["出力先に要約 md を書く"]
         S6b["反映は create-skill 側で人が承認して行う旨を伝える"]
+        S6d --> S6a
         S6a --> S6c
         S6c --> S6b
     end
@@ -90,17 +98,17 @@ flowchart TD
     S2d --> S3a
     S2e -->|YES| S3a
     S2f --> S3a
-    S3c --> END
-    S3e -->|NO かつ eval を含む| S4a
-    S3e -->|NO かつ trigger のみ| S5a
+    S3d --> END
+    S3h -->|YES| S4a
+    S3h -->|NO| S5a
     S4a -->|trigger も行う| S5a
-    S4a -->|行わない| S6a
-    S5a --> S6a
+    S4a -->|行わない| S6d
+    S5a --> S6d
     S6b --> END
 
     classDef user fill:#fff3bf,stroke:#f08c00,color:#000
     classDef delegate fill:#d0ebff,stroke:#1971c2,color:#000
-    class S2d,S3a,S3d user
+    class S2d,S3a,S3f user
     class S2c,S4a,S5a delegate
 ```
 
@@ -138,7 +146,14 @@ skill-creator が未導入です。.claude/settings.json の enabledPlugins に
 ### 3. 評価の種類と出力先を決める
 
 - 行う評価をユーザーに確認: eval とベンチマーク／trigger 評価／両方。
-- 出力先 = `reference/eval-result.md` の決め方で確定。skill-creator の既定は使わない。
+- 出力先を必ずスクリプトで確定する（skill-creator の既定は使わない）:
+  `node --experimental-strip-types "${CLAUDE_SKILL_DIR}/scripts/eval-cli.ts" resolve-output-dir [--user-dir <ユーザー指定パス>]`
+  - exit 0 (`ok`): 返却された `outputDir` を採用する。
+  - exit 1: 返却された `status` / `reason` に従う（`abort` = 理由を伝えて中断、`needs-confirm` = `message` を提示してユーザーに確認・別パス指定を求め、再実行する）。
+  - exit 2: stderr を報告して停止する。
+- iteration 番号を必ずスクリプトで採番する:
+  `node --experimental-strip-types "${CLAUDE_SKILL_DIR}/scripts/eval-cli.ts" next-iteration --output-dir <出力先> --skill <対象スキル名>`
+  - exit 0: 返却された `nextIteration`（`iterationDir`）を使う。exit 2: stderr を報告して停止する。
 
 ### 4. eval とベンチマークを実行する
 
@@ -153,7 +168,11 @@ skill-creator「Description Optimization」節の Step 1〜3 に従い、発火�
 
 ### 6. 結果と改善案を報告する
 
-結果と改善案を提示。要約 md を書く（規則 = `reference/eval-result.md`、骨格 = `reference/eval-result-template.md`）。反映 = `create-skill` 側で人が承認して実施する旨を伝える。
+- 集計を必ずスクリプトで算出する:
+  `node --experimental-strip-types "${CLAUDE_SKILL_DIR}/scripts/eval-cli.ts" summarize [--benchmark <benchmark.json>] [--trigger <results.json>]`
+  - exit 0: 返却された JSON（合否判定・合格率・ケース別集計・平均と差分・乖離フラグ・trigger クエリ合否）を基に要約を作成する。
+  - exit 1 (`invalid`): 返却された `message` を報告して停止する。exit 2: stderr を報告して停止する。
+- 結果の読み取りと改善案を提示し、要約 md を書く（規則 = `reference/eval-result.md`、骨格 = `reference/eval-result-template.md`）。反映 = `create-skill` 側で人が承認して実施する旨を伝える。
 
 ## 出力
 
