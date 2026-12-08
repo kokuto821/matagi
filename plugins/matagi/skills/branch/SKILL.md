@@ -38,7 +38,12 @@ flowchart TD
         S2j{"issue なしで進めると明示されたか？"}
         S2k["gh issue view で種別と要約を判断する"]
         S2l{"取得できたか？"}
-        S2h["ブランチ名を提案する"]
+        S2h["ブランチ名案を作る"]
+        S2m["branch-info スクリプトで案を検証する"]
+        S2p{"スクリプトが成功したか？"}
+        S2q["エラー出力を報告して中断する"]
+        S2n{"valid が true か？"}
+        S2o["ブランチ名を提案する"]
         S2i{"ブランチ名が承認されたか？"}
         S2a --> S2b
         S2b -->|YES| S2c
@@ -53,7 +58,13 @@ flowchart TD
         S2k --> S2l
         S2l -->|YES| S2h
         S2l -->|NO| S2f
-        S2h --> S2i
+        S2h --> S2m
+        S2m --> S2p
+        S2p -->|NO| S2q
+        S2p -->|YES| S2n
+        S2n -->|NO| S2h
+        S2n -->|YES| S2o
+        S2o --> S2i
         S2i -->|NO| S2h
     end
 
@@ -98,6 +109,7 @@ flowchart TD
     S2c -->|NO| S3a
     S2d -->|YES| S3a
     S2d -->|NO| END
+    S2q --> END
     S2j -->|NO| END
     S2i -->|YES| S3a
     S3a -->|NO| S4a
@@ -124,6 +136,7 @@ flowchart TD
 2. [[issue-driven-rule]] Read→ブランチ名決定。
    - issue 番号 = 呼び出し元の指定またはユーザー発話。無し→ issue 作成案内（[[github-issue-create]]）・番号確認。番号も issue なし続行の明示も無し→作成せず終了。
    - 提案 = 同ルール命名従い1案。番号あり→ `gh issue view <番号>` のタイトル・本文から種別・要約を判断。取得失敗→番号再確認。
+   - 提案前に `node --experimental-strip-types "${CLAUDE_SKILL_DIR}/../../scripts/branch-info.ts" "<案>"` で検証。出力 `valid` が `false` → 命名規則違反、案を直して再検証。非ゼロ終了 → エラー出力を報告して中断。ユーザー指定名には適用しない。
 3. `git rev-parse --verify --quiet refs/heads/<branch>`・`refs/remotes/origin/<branch>` で完全一致確認。既存→名前指定済みならそのまま移動。それ以外は移動か別名か確認。
 4. 作業ツリーに変更あり→退避か今回作業に含めるか確認→ `git stash -m "branch:<branch>"`（未追跡ファイル含めるなら `-u`）。新規作成時 `git switch <既定ブランチ>` → `git pull`。
 5. `git switch -c <branch>`（既存へ移動時 `git switch <branch>`）。`git branch --show-current` で確認。今回作業に含める変更 stash 済み→ `git stash list` で `branch:<branch>` 確認→ `git stash pop`。コンフリクト→解消せず失敗報告。

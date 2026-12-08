@@ -1,0 +1,12 @@
+# scripts
+
+本プラグイン共通スクリプト置き場。複数スキル・エージェントが使う決定論的処理（入力→出力一意、モデル判断不要）を置く。判定基準 = `matagi-kaji/shared-rules/harness-engineering/determinism-rule.md`。
+
+置き分け: 1スキル専用 = `skills/<name>/scripts/`、エージェント動作の強制制御 = `hooks/`、複数から使う = ここ。
+
+実行ランタイム: Node v22.6+（`node --experimental-strip-types` で TypeScript 直接実行、ビルド不要）。スキルからの呼び出しパス = `${CLAUDE_SKILL_DIR}/../../scripts/<file>`（SKILL.md 本文では `${CLAUDE_PLUGIN_ROOT}` が展開されないため）。テスト: `cd plugins/matagi && npm test`（vitest）。
+
+| ファイル | 役割 |
+|---------|------|
+| `branch-info.ts` | ブランチ名（省略時は現ブランチ）を解析し、命名規則への適合・種別・issue 番号（取れなければ `x`）・要約部を JSON 1行で返す |
+| `__tests__/` | テスト一式 |
