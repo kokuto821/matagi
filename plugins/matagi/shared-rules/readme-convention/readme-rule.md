@@ -6,13 +6,19 @@
 
 ## 必須化のルール
 
-**`.git/` を除く全ディレクトリに `README.md` を必ず置く。**
+**git 管理下のファイルを含む全ディレクトリに `README.md` を必ず置く（下記例外を除く）。** 未追跡ファイルのみ・空のディレクトリは対象外。
 
 - 新規ディレクトリ作成時 = 同コミットで `README.md` も追加。
 - スキルディレクトリ（`SKILL.md` あり）や設定系ディレクトリ（`.claude/`, `.claude-plugin/`）も例外ではない。`SKILL.md` = AI/ハーネス向け、`README.md` = 人間向けと役割を分ける。
 - リポジトリルートも対象。ルート `AGENTS.md`（AI 向け）とは別に、人間向け `README.md` を置く。
 
-唯一の例外: `.git/` 配下。
+例外（これのみ）:
+
+- `.git/` 配下 — git 内部領域のため。
+- `__tests__/` 配下（サブツリー含む） — テストディレクトリは従来 README を置かない慣習のため。
+- ルート直下の `.opencode/` 配下 — アダプタ生成物で手書きしないため。
+
+機械検査 = `plugins/matagi/scripts/check-readme.ts`（`plugins/matagi` で `npm test`。vitest の repo-guard テスト `scripts/__tests__/check-readme.test.ts` が全リポジトリルートに実行、README 欠落で失敗）。例外一覧の実体は同スクリプトが持つ（本ルールに実装を重複させない）。
 
 ## 書き方
 
