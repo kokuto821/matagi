@@ -19,7 +19,9 @@ import { describe, expect, test } from "vitest";
 import {
   checkArchitecturePaths,
   checkIndexSync,
+  checkRepoIndex,
   checkSlugsInContent,
+  collectKnownSlugs,
   parseAgentsIndex,
   parseArchitectureTree,
 } from "../check-index.ts";
@@ -144,13 +146,14 @@ describe("parseAgentsIndex と index-missing / index-path-missing", () => {
 
 describe("slug-unresolved", () => {
   test("[[slug]] が解決できない場合に違反を報告し、コードフェンスとインラインコードは無視する", () => {
-    const knownSlugs = new Set(["naming-rule", "create-skill"]);
+    const knownSlugs = new Set(["naming-rule", "create-skill", "budget-rule"]);
     const content = [
       "# doc",
       "",
       "有効リンク: [[naming-rule]] と [[create-skill]]。",
       "無効リンク: [[unknown-rule]]。",
-      "インライン例: `[[slug]]` や `[[link]]` は無視される。",
+      "インライン例: `[[slug]]` や `[[link]]`、複数バッククォート `` [[nested]] `` や ```[[triple]]``` は無視される。",
+      "非パスの補足括弧: [[budget-rule]]（最小集合・注意予算）。",
       "",
       "```markdown",
       "フェンス内: [[also-ignored]]",
@@ -169,11 +172,98 @@ describe("slug-unresolved", () => {
       },
       {
         file: "doc.md",
-        line: 11,
+        line: 12,
         rule: "slug-unresolved",
         message: "未解決の相互リンクです: [[missing-after-fence]]",
       },
     ]);
+  });
+});
+
+describe("collectKnownSlugs と汎用名除外", () => {
+  test("README / SKILL / AGENT / RULE を knownSlugs から除外する", () => {
+    withTempDir("check-slugs-", (dir) => {
+      writeFixture(dir, "plugins/matagi/skills/my-skill/SKILL.md", "# s\n");
+      writeFixture(dir, "plugins/matagi/agents/my-agent.md", "# a\n");
+      writeFixture(dir, "plugins/matagi/shared-rules/ui/README.md", "# r\n");
+      writeFixture(dir, "plugins/matagi/template/rules/RULE.md", "# rule\n");
+      writeFixture(
+        dir,
+        "plugins/matagi/shared-rules/a/a-rule.md",
+        "# a-rule\n",
+      );
+
+      const slugs = collectKnownSlugs(dir);
+      expect(slugs.has("a-rule")).toBe(true);
+      expect(slugs.has("my-skill")).toBe(true);
+      expect(slugs.has("my-agent")).toBe(true);
+      expect(slugs.has("README")).toBe(false);
+      expect(slugs.has("SKILL")).toBe(false);
+      expect(slugs.has("AGENT")).toBe(false);
+      expect(slugs.has("RULE")).toBe(false);
+    });
+  });
+});
+
+describe("slug-path-mismatch", () => {
+  test("[[slug]]（path）の併記パス存在とファイル名一致を検査する", () => {
+    withTempDir("check-slug-path-", (dir) => {
+      writeFixture(
+        dir,
+        "plugins/matagi/shared-rules/sev/severity-rule.md",
+        "# sev\n",
+      );
+      writeFixture(dir, "plugins/matagi/skills/my-skill/SKILL.md", "# skill\n");
+      writeFixture(
+        dir,
+        "plugins/matagi-kaji/shared-rules/h/harness-rule.md",
+        "# h\n",
+      );
+      writeFixture(
+        dir,
+        "plugins/matagi/shared-rules/other/other-rule.md",
+        "# other\n",
+      );
+      writeFixture(
+        dir,
+        "plugins/matagi/shared-rules/doc.md",
+        [
+          "正常自プラグイン: [[severity-rule]]（`shared-rules/sev/severity-rule.md`）",
+          "正常スキル: [[my-skill]]（skills/my-skill/SKILL.md）",
+          "正常プラグイン跨ぎ: [[harness-rule]](`matagi-kaji/shared-rules/h/harness-rule.md`)",
+          "存在しないパス: [[severity-rule]]（shared-rules/sev/missing.md）",
+          "プラグイン跨ぎ接頭辞漏れ: [[harness-rule]]（shared-rules/h/harness-rule.md）",
+          "slug不一致: [[severity-rule]]（shared-rules/other/other-rule.md）",
+        ].join("\n"),
+      );
+
+      const violations = checkRepoIndex(dir).filter(
+        (v) => v.file === "plugins/matagi/shared-rules/doc.md",
+      );
+      expect(violations).toEqual([
+        {
+          file: "plugins/matagi/shared-rules/doc.md",
+          line: 4,
+          rule: "slug-path-mismatch",
+          message:
+            "相互リンクの併記パスが存在しません: [[severity-rule]]（shared-rules/sev/missing.md）",
+        },
+        {
+          file: "plugins/matagi/shared-rules/doc.md",
+          line: 5,
+          rule: "slug-path-mismatch",
+          message:
+            "相互リンクの併記パスが存在しません: [[harness-rule]]（shared-rules/h/harness-rule.md）",
+        },
+        {
+          file: "plugins/matagi/shared-rules/doc.md",
+          line: 6,
+          rule: "slug-path-mismatch",
+          message:
+            "相互リンクの slug と併記パスのファイル名が一致しません: [[severity-rule]]（shared-rules/other/other-rule.md）",
+        },
+      ]);
+    });
   });
 });
 
@@ -222,6 +312,30 @@ describe("architecture-path-missing", () => {
           rule: "architecture-path-missing",
           message:
             "ARCHITECTURE.md に記載されたパスが存在しません: .claude/rules",
+        },
+      ]);
+    });
+  });
+
+  test("ツリー記号を含む不正インデント行を違反として報告する（fail closed）", () => {
+    withTempDir("check-arch-invalid-", (dir) => {
+      mkdirSync(join(dir, "plugins/matagi"), { recursive: true });
+      const archContent = [
+        "## ディレクトリ構造",
+        "```",
+        "matagi/",
+        "  ├── plugins/matagi/",
+        "```",
+      ].join("\n");
+
+      const violations = checkArchitecturePaths(dir, archContent);
+      expect(violations).toEqual([
+        {
+          file: "ARCHITECTURE.md",
+          line: 4,
+          rule: "architecture-tree-invalid",
+          message:
+            "ARCHITECTURE.md のツリー行の書式が不正です: ├── plugins/matagi/",
         },
       ]);
     });
@@ -292,12 +406,12 @@ describe("CLI", () => {
   });
 });
 
-const countByFileRule = (
-  items: ReadonlyArray<{ file: string; rule: string }>,
+const countByFileRuleMessage = (
+  items: ReadonlyArray<{ file: string; rule: string; message: string }>,
 ): Record<string, number> => {
   const counts: Record<string, number> = {};
-  for (const { file, rule } of items) {
-    const key = `${file}\0${rule}`;
+  for (const { file, rule, message } of items) {
+    const key = `${file}\0${rule}\0${message}`;
     counts[key] = (counts[key] ?? 0) + 1;
   }
   return counts;
@@ -305,23 +419,29 @@ const countByFileRule = (
 
 describe("リポジトリガード", () => {
   test.skipIf(!existsSync(join(REPO_ROOT, ".git")))(
-    "このリポジトリの違反件数が (file, rule) ごとにベースラインと一致する",
+    "このリポジトリの違反が (file, rule, message) の多重集合でベースラインと完全一致する",
     () => {
       const result = runCli(REPO_ROOT, [REPO_ROOT]);
       expect([0, 1]).toContain(result.status);
       expect(result.stderr).toBe("");
       const parsed = JSON.parse(result.stdout) as {
         valid: boolean;
-        violations: Array<{ file: string; line: number; rule: string }>;
+        violations: Array<{
+          file: string;
+          line: number;
+          rule: string;
+          message: string;
+        }>;
       };
       const baseline = JSON.parse(
         readFileSync(BASELINE_PATH, "utf8"),
       ) as Array<{
         file: string;
         rule: string;
+        message: string;
       }>;
-      expect(countByFileRule(parsed.violations)).toEqual(
-        countByFileRule(baseline),
+      expect(countByFileRuleMessage(parsed.violations)).toEqual(
+        countByFileRuleMessage(baseline),
       );
     },
   );

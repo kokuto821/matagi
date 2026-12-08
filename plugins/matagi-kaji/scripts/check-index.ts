@@ -57,6 +57,9 @@ const SECTION_END_RE = /^#{1,3}\s+\S/;
 const SUB_PLUGIN_RE = /^####\s+([A-Za-z0-9_-]+)/;
 const TABLE_ROW_RE = /^\|\s*([^|]+?)\s*\|\s*`([^`]+)`\s*\|/;
 const SLUG_RE = /\[\[([^\]]+)\]\]/g;
+const INLINE_CODE_RE = /(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g;
+const ACCOMPANYING_PAREN_RE = /^[（(]([^）)]+)[）)]/;
+const GENERIC_SLUGS = new Set(["README", "SKILL", "AGENT", "RULE"]);
 const ARCH_HEADING_RE = /^##\s+ディレクトリ構造\s*$/;
 const TREE_LINE_RE = /^((?:│ {3}| {4})*)(?:├──|└──)\s+(.+)$/;
 
@@ -237,7 +240,10 @@ const collectMarkdownFiles = (root: string): string[] => {
 export const collectKnownSlugs = (root: string): Set<string> => {
   const slugs = new Set<string>();
   for (const mdFile of collectMarkdownFiles(root)) {
-    slugs.add(basename(mdFile, ".md"));
+    const base = basename(mdFile, ".md");
+    if (!GENERIC_SLUGS.has(base)) {
+      slugs.add(base);
+    }
   }
   const pluginsDir = join(root, "plugins");
   if (!existsSync(pluginsDir) || !statSync(pluginsDir).isDirectory()) {
@@ -256,7 +262,10 @@ export const collectKnownSlugs = (root: string): Set<string> => {
         if (entry.isDirectory()) {
           slugs.add(entry.name);
         } else if (entry.isFile()) {
-          slugs.add(basename(entry.name, extname(entry.name)));
+          const base = basename(entry.name, extname(entry.name));
+          if (!GENERIC_SLUGS.has(base)) {
+            slugs.add(base);
+          }
         }
       }
     }
@@ -264,15 +273,82 @@ export const collectKnownSlugs = (root: string): Set<string> => {
   return slugs;
 };
 
+const collectPluginNames = (root: string): Set<string> => {
+  const names = new Set<string>();
+  const pluginsDir = join(root, "plugins");
+  if (!existsSync(pluginsDir) || !statSync(pluginsDir).isDirectory()) {
+    return names;
+  }
+  for (const entry of readdirSync(pluginsDir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      names.add(entry.name);
+    }
+  }
+  return names;
+};
+
+const collectInlineCodeRanges = (line: string): Array<[number, number]> => {
+  const ranges: Array<[number, number]> = [];
+  for (const match of line.matchAll(INLINE_CODE_RE)) {
+    if (match.index !== undefined) {
+      ranges.push([match.index, match.index + match[0].length]);
+    }
+  }
+  return ranges;
+};
+
+const isInsideRanges = (
+  index: number,
+  ranges: ReadonlyArray<[number, number]>,
+): boolean => ranges.some(([start, end]) => index >= start && index < end);
+
+const isLikelyFilePath = (candidate: string): boolean =>
+  /^[A-Za-z0-9_.\-/]+$/.test(candidate) &&
+  (candidate.includes("/") || candidate.endsWith(".md"));
+
+const resolveAccompanyingPath = (
+  root: string,
+  sourceFile: string,
+  rawPath: string,
+  pluginNames: ReadonlySet<string>,
+): string => {
+  if (
+    rawPath.startsWith("plugins/") ||
+    rawPath === "AGENTS.md" ||
+    rawPath === "ARCHITECTURE.md"
+  ) {
+    return join(root, rawPath);
+  }
+  const firstSegment = rawPath.split("/")[0];
+  if (pluginNames.has(firstSegment)) {
+    return join(root, "plugins", rawPath);
+  }
+  const currentPluginMatch = sourceFile.match(/^plugins\/([^/]+)\//);
+  if (currentPluginMatch !== null) {
+    return join(root, "plugins", currentPluginMatch[1], rawPath);
+  }
+  return join(root, rawPath);
+};
+
+const extractAccompanyingSlug = (resolvedPath: string): string => {
+  const base = basename(resolvedPath, extname(resolvedPath));
+  return GENERIC_SLUGS.has(base) ? basename(dirname(resolvedPath)) : base;
+};
+
 /** 1ファイル内の [[slug]] を検査する（コードフェンス・インラインコードは除外）。 */
 export const checkSlugsInContent = (
   file: string,
   content: string,
   knownSlugs: ReadonlySet<string>,
+  options?: { root?: string; pluginNames?: ReadonlySet<string> },
 ): IndexViolation[] => {
   const violations: IndexViolation[] = [];
   const lines = content.split(/\r?\n/);
   let fence: FenceState | null = null;
+  const root = options?.root;
+  const pluginNames =
+    options?.pluginNames ??
+    (root !== undefined ? collectPluginNames(root) : new Set<string>());
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -287,8 +363,14 @@ export const checkSlugsInContent = (
       fence = { char: open.char, length: open.length };
       continue;
     }
-    const withoutInlineCode = line.replace(/`[^`]*`/g, "");
-    for (const match of withoutInlineCode.matchAll(SLUG_RE)) {
+    const inlineCodeRanges = collectInlineCodeRanges(line);
+    for (const match of line.matchAll(SLUG_RE)) {
+      if (
+        match.index === undefined ||
+        isInsideRanges(match.index, inlineCodeRanges)
+      ) {
+        continue;
+      }
       const slug = match[1];
       if (!knownSlugs.has(slug)) {
         violations.push({
@@ -298,20 +380,57 @@ export const checkSlugsInContent = (
           message: `未解決の相互リンクです: [[${slug}]]`,
         });
       }
+      if (root === undefined) {
+        continue;
+      }
+      const rest = line.slice(match.index + match[0].length);
+      const parenMatch = rest.match(ACCOMPANYING_PAREN_RE);
+      if (parenMatch === null) {
+        continue;
+      }
+      const rawPath = parenMatch[1]
+        .trim()
+        .replace(/^`+/, "")
+        .replace(/`+$/, "")
+        .trim();
+      if (!isLikelyFilePath(rawPath)) {
+        continue;
+      }
+      const resolvedPath = resolveAccompanyingPath(
+        root,
+        file,
+        rawPath,
+        pluginNames,
+      );
+      if (!existsSync(resolvedPath) || !statSync(resolvedPath).isFile()) {
+        violations.push({
+          file,
+          line: i + 1,
+          rule: "slug-path-mismatch",
+          message: `相互リンクの併記パスが存在しません: [[${slug}]]（${rawPath}）`,
+        });
+      } else if (extractAccompanyingSlug(resolvedPath) !== slug) {
+        violations.push({
+          file,
+          line: i + 1,
+          rule: "slug-path-mismatch",
+          message: `相互リンクの slug と併記パスのファイル名が一致しません: [[${slug}]]（${rawPath}）`,
+        });
+      }
     }
   }
 
   return violations;
 };
 
-/** ARCHITECTURE.md の「## ディレクトリ構造」コードブロックからパス一覧を抽出する。 */
-export const parseArchitectureTree = (
+const parseArchitectureTreeInternal = (
   content: string,
-): ArchitecturePathEntry[] => {
+): { entries: ArchitecturePathEntry[]; violations: IndexViolation[] } => {
   const lines = content.split(/\r?\n/);
   let inSection = false;
   let fence: FenceState | null = null;
   const entries: ArchitecturePathEntry[] = [];
+  const violations: IndexViolation[] = [];
   const stack: string[] = [];
 
   for (let i = 0; i < lines.length; i++) {
@@ -336,6 +455,14 @@ export const parseArchitectureTree = (
     }
     const treeMatch = line.match(TREE_LINE_RE);
     if (!treeMatch) {
+      if (line.includes("├──") || line.includes("└──")) {
+        violations.push({
+          file: "ARCHITECTURE.md",
+          line: i + 1,
+          rule: "architecture-tree-invalid",
+          message: `ARCHITECTURE.md のツリー行の書式が不正です: ${line.trim()}`,
+        });
+      }
       continue;
     }
     const prefix = treeMatch[1];
@@ -353,16 +480,23 @@ export const parseArchitectureTree = (
     entries.push({ line: i + 1, path: relPath });
   }
 
-  return entries;
+  return { entries, violations };
 };
+
+/** ARCHITECTURE.md の「## ディレクトリ構造」コードブロックからパス一覧を抽出する。 */
+export const parseArchitectureTree = (
+  content: string,
+): ArchitecturePathEntry[] => parseArchitectureTreeInternal(content).entries;
 
 /** ARCHITECTURE.md のディレクトリツリー記載パスの存在を検査する。 */
 export const checkArchitecturePaths = (
   root: string,
   archContent: string,
 ): IndexViolation[] => {
-  const violations: IndexViolation[] = [];
-  for (const entry of parseArchitectureTree(archContent)) {
+  const { entries, violations: parseViolations } =
+    parseArchitectureTreeInternal(archContent);
+  const violations: IndexViolation[] = [...parseViolations];
+  for (const entry of entries) {
     if (!existsSync(join(root, entry.path))) {
       violations.push({
         file: "ARCHITECTURE.md",
@@ -404,12 +538,14 @@ export const checkRepoIndex = (
   }
 
   const knownSlugs = collectKnownSlugs(root);
+  const pluginNames = collectPluginNames(root);
   for (const mdFile of collectMarkdownFiles(root)) {
     violations.push(
       ...checkSlugsInContent(
         toPosixRel(root, mdFile),
         readFileSync(mdFile, "utf8"),
         knownSlugs,
+        { root, pluginNames },
       ),
     );
   }
