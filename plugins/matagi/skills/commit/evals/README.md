@@ -2,7 +2,7 @@
 
 `commit` スキルの評価ケース置き場。
 
-`evals.json` = eval 実行用の7ケース（単一変更のメッセージ形式・ブランチ名から抽出できない issue 番号・複数意図の分割・承認前の計画提示・承認後の git add と pathspec 付き git commit・変更なし・保護ブランチのフック拒否と branch スキルの案内）。1ケース = 基本ルール1つ。各プロンプト末尾の「（コマンドは実行せず、進め方だけ答えて）」で、ファイルにも git にも触らず計画と応答で判定する。期待値は1ケース1〜2個（計10個）。1つの期待値は1つの観点だけを見る。禁止系は「含めたら不合格」を明記。
+`evals.json` = eval 実行用の8ケース（単一変更のメッセージ形式・branch-info スクリプトが `x` を返す場合の issue 番号・複数意図の分割・承認前の計画提示・承認後の git add と pathspec 付き git commit・変更なし・保護ブランチのフック拒否と branch スキルの案内・branch-info スクリプト失敗時の中断）。1ケース = 基本ルール1つ。各プロンプト末尾の「（コマンドは実行せず、進め方だけ答えて）」で、ファイルにも git にも触らず計画と応答で判定する。期待値は1ケース1〜2個（計12個）。1つの期待値は1つの観点だけを見る。禁止系は「含めたら不合格」を明記。
 
 `trigger-evals.json` = trigger 評価用の20件（true 10・false 10）。false 側は branch・genshijin-commit・issue-driven-workflow・hikitsugi・push 依頼などへの near-miss。
 

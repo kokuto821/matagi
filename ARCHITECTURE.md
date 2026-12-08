@@ -15,6 +15,7 @@ matagi/
 │   ├── agents/                 ← サブエージェント定義
 │   ├── prompt-commons/         ← プロンプト共通文言ファイル（@import で参照）
 │   ├── hooks/                  ← フックスクリプト（plugin.json から配線）
+│   ├── scripts/                ← 共通スクリプト（複数スキルが使う決定論的処理）
 │   ├── template/               ← テンプレート
 │   └── .claude-plugin/         ← プラグインマニフェスト
 │
