@@ -5,7 +5,7 @@ import { join, relative, resolve, sep } from "node:path";
 import type { ParseArgsOptionsConfig } from "node:util";
 import { parseArgs } from "node:util";
 import { planApply } from "./apply.ts";
-import { checkBlocks, checkPhraseFile } from "./check.ts";
+import { checkBlocks, checkPhraseFile, checkTemplateSync } from "./check.ts";
 import type { DetectOptions, SourceFile } from "./detect.ts";
 import { detectCandidates } from "./detect.ts";
 import { expandBlocks, findingOfExpandError } from "./expand.ts";
@@ -302,11 +302,14 @@ function uniqueOf(values: string[]): string[] {
 
 function runCheck(context: Context, sources: SourceFile[]): number {
   const readPhrase = readPhraseOf(context);
-  const sourceLines = sources.flatMap(({ file, text }) =>
-    checkBlocks(text, readPhrase).map((finding) =>
+  const sourceLines = sources.flatMap(({ file, text }) => [
+    ...checkBlocks(text, readPhrase).map((finding) =>
       formatFinding(file, finding),
     ),
-  );
+    ...checkTemplateSync(file, text, readPhrase).map((finding) =>
+      formatFinding(file, finding),
+    ),
+  ]);
   const phrasePaths = uniqueOf(
     sources.flatMap(({ text }) =>
       parseImportBlocks(text)

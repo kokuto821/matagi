@@ -7,6 +7,7 @@ import { describe, expect, test } from "vitest";
 import {
   checkBlocks,
   checkPhraseFile,
+  checkTemplateSync,
   formatFinding,
 } from "../prompt-commons.ts";
 import {
@@ -487,4 +488,119 @@ describe("checkBlocks: ルート外のパス（invalid-path）", () => {
       expect(readPaths).toStrictEqual([]);
     },
   );
+});
+
+describe("checkTemplateSync", () => {
+  const SKILL_TEMPLATE_PATH = "plugins/matagi-kaji/template/skills/SKILL.md";
+  const AGENT_TEMPLATE_PATH = "plugins/matagi-kaji/template/agents/AGENT.md";
+  const TRANSITION_SOURCE =
+    "plugins/matagi-kaji/prompt-commons/transition-note.md";
+  const LEGEND_SOURCE =
+    "plugins/matagi-kaji/prompt-commons/legend-user-and-delegation.md";
+  const TRANSITION_TEXT = "遷移は図に従い、判定基準・詳細は下の本文に従う。";
+  const LEGEND_TEXT =
+    "凡例: 黄 = ユーザーの確認・承認、青 = 他スキル・エージェントへの委譲";
+
+  const TEMPLATE_PHRASES = {
+    [TRANSITION_SOURCE]: [TRANSITION_TEXT],
+    [LEGEND_SOURCE]: [LEGEND_TEXT],
+  };
+
+  test("テンプレート以外のファイルは空配列を返す", () => {
+    const findings = checkTemplateSync(
+      "plugins/matagi-kaji/skills/foo/SKILL.md",
+      "# スキル\n",
+      phraseReaderOf(TEMPLATE_PHRASES),
+    );
+    expect(findings).toStrictEqual([]);
+  });
+
+  test("固定文が共通文言ファイルと一致していれば空配列を返す（CRLF 差は無視）", () => {
+    const skillText = [
+      "## 手順",
+      "",
+      TRANSITION_TEXT,
+      "",
+      LEGEND_TEXT,
+      "",
+    ].join(CRLF);
+    const agentText = ["呼ばれたときの手順:", "", TRANSITION_TEXT, ""].join(
+      "\n",
+    );
+
+    expect(
+      checkTemplateSync(
+        SKILL_TEMPLATE_PATH,
+        skillText,
+        phraseReaderOf(TEMPLATE_PHRASES),
+      ),
+    ).toStrictEqual([]);
+    expect(
+      checkTemplateSync(
+        AGENT_TEMPLATE_PATH,
+        agentText,
+        phraseReaderOf(TEMPLATE_PHRASES),
+      ),
+    ).toStrictEqual([]);
+  });
+
+  test("固定文が共通文言ファイルと食い違う場合は source パスを含む指摘を返す", () => {
+    const driftedText = toText([
+      "## 手順",
+      "",
+      "古い遷移文言。",
+      "",
+      LEGEND_TEXT,
+    ]);
+
+    const findings = checkTemplateSync(
+      SKILL_TEMPLATE_PATH,
+      driftedText,
+      phraseReaderOf(TEMPLATE_PHRASES),
+    );
+
+    expect(findings).toStrictEqual([
+      {
+        kind: "template-drift",
+        line: 1,
+        message: expect.stringContaining(TRANSITION_SOURCE),
+      },
+    ]);
+  });
+
+  test("行の一部だけ一致して余分な文字がある場合は食い違いとみなす", () => {
+    const partialText = toText(["## 手順", "", `${TRANSITION_TEXT}補足`]);
+
+    const findings = checkTemplateSync(
+      AGENT_TEMPLATE_PATH,
+      partialText,
+      phraseReaderOf(TEMPLATE_PHRASES),
+    );
+
+    expect(findings).toStrictEqual([
+      {
+        kind: "template-drift",
+        line: 1,
+        message: expect.stringContaining(TRANSITION_SOURCE),
+      },
+    ]);
+  });
+
+  test("共通文言ファイルが欠落している場合は missing-phrase を返す", () => {
+    const agentText = toText(["呼ばれたときの手順:", "", TRANSITION_TEXT]);
+
+    const findings = checkTemplateSync(
+      AGENT_TEMPLATE_PATH,
+      agentText,
+      phraseReaderOf({}),
+    );
+
+    expect(findings).toStrictEqual([
+      {
+        kind: "missing-phrase",
+        line: 1,
+        message: expect.stringContaining(TRANSITION_SOURCE),
+      },
+    ]);
+  });
 });
