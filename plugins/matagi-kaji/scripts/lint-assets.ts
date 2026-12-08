@@ -180,7 +180,7 @@ const lintCommonAsset = (
   expectedName: string,
   kindLabel: string,
   content: string,
-): Violation[] => {
+): { violations: Violation[]; frontmatter: Record<string, string> | null } => {
   const violations: Violation[] = [];
 
   if (!KEBAB_CASE_RE.test(expectedName)) {
@@ -198,7 +198,7 @@ const lintCommonAsset = (
       rule: "frontmatter-missing",
       message: "YAML フロントマターがありません",
     });
-    return violations;
+    return { violations, frontmatter: null };
   }
 
   const name = (frontmatter.name ?? "").trim();
@@ -236,12 +236,12 @@ const lintCommonAsset = (
     });
   }
 
-  return violations;
+  return { violations, frontmatter };
 };
 
 /** スキル資産（SKILL.md）の静的検査を行う。純関数。 */
 export const lintSkillAsset = (input: SkillAssetInput): Violation[] => {
-  const violations = lintCommonAsset(
+  const { violations } = lintCommonAsset(
     input.file,
     input.dirName,
     "スキルディレクトリ",
@@ -278,23 +278,32 @@ const parseToolsList = (raw: string): string[] =>
 
 /** エージェント資産（agents/*.md）の静的検査を行う。純関数。 */
 export const lintAgentAsset = (input: AgentAssetInput): Violation[] => {
-  const violations = lintCommonAsset(
+  const { violations, frontmatter } = lintCommonAsset(
     input.file,
     input.fileStem,
     "エージェントファイル",
     input.content,
   );
 
-  if (!input.fileStem.endsWith("-reviewer")) {
+  if (!input.fileStem.endsWith("-reviewer") || frontmatter === null) {
     return violations;
   }
 
-  const frontmatter = parseFrontmatter(input.content);
-  if (frontmatter === null) {
+  const rawTools = (frontmatter.tools ?? "").trim();
+  if (
+    rawTools.startsWith("[") &&
+    (!rawTools.endsWith("]") || rawTools.includes("\n"))
+  ) {
+    violations.push({
+      file: input.file,
+      rule: "reviewer-tools-format",
+      message:
+        "*-reviewer エージェントの tools に複数行のフロースタイル配列は使えません。1行（[Read, Grep]）またはブロックリスト（- Read）で記述してください",
+    });
     return violations;
   }
 
-  const tools = parseToolsList(frontmatter.tools ?? "");
+  const tools = parseToolsList(rawTools);
   if (tools.length === 0) {
     violations.push({
       file: input.file,

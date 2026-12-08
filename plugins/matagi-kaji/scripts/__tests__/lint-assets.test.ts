@@ -351,6 +351,71 @@ describe("lintAgentAsset", () => {
     ]);
   });
 
+  test("*-reviewer エージェントの YAML フロースタイル配列 tools でも適合・禁止・空を検査する", () => {
+    expect(
+      lintAgentAsset({
+        file: "plugins/matagi/agents/code-reviewer.md",
+        fileStem: "code-reviewer",
+        content:
+          "---\nname: code-reviewer\ndescription: レビュー役\ntools: [Read, Grep]\n---\n",
+      }),
+    ).toEqual([]);
+
+    expect(
+      lintAgentAsset({
+        file: "plugins/matagi/agents/code-reviewer.md",
+        fileStem: "code-reviewer",
+        content:
+          "---\nname: code-reviewer\ndescription: レビュー役\ntools: [Read, Write]\n---\n",
+      }).map((v) => v.rule),
+    ).toEqual(["reviewer-tools-forbidden"]);
+
+    expect(
+      lintAgentAsset({
+        file: "plugins/matagi/agents/code-reviewer.md",
+        fileStem: "code-reviewer",
+        content:
+          "---\nname: code-reviewer\ndescription: レビュー役\ntools: []\n---\n",
+      }).map((v) => v.rule),
+    ).toEqual(["reviewer-tools-required"]);
+  });
+
+  test("*-reviewer エージェントのクォート付き禁止ツールを検出し、部分一致する別名は誤検出しない", () => {
+    expect(
+      lintAgentAsset({
+        file: "plugins/matagi/agents/code-reviewer.md",
+        fileStem: "code-reviewer",
+        content:
+          "---\nname: code-reviewer\ndescription: レビュー役\ntools: [\"Write\", 'Edit']\n---\n",
+      }).map((v) => v.rule),
+    ).toEqual(["reviewer-tools-forbidden"]);
+
+    expect(
+      lintAgentAsset({
+        file: "plugins/matagi/agents/code-reviewer.md",
+        fileStem: "code-reviewer",
+        content:
+          "---\nname: code-reviewer\ndescription: レビュー役\ntools: WebFetch, NotebookRead, AgentX\n---\n",
+      }),
+    ).toEqual([]);
+  });
+
+  test("*-reviewer エージェントの tools が複数行フロースタイル配列なら違反として報告する", () => {
+    for (const toolsBlock of [
+      "tools: [\n  Read,\n  Write\n]",
+      "tools: [Read,\n  Write]",
+    ]) {
+      const violations = lintAgentAsset({
+        file: "plugins/matagi/agents/code-reviewer.md",
+        fileStem: "code-reviewer",
+        content: `---\nname: code-reviewer\ndescription: レビュー役\n${toolsBlock}\n---\n`,
+      });
+      expect(violations).toHaveLength(1);
+      expect(violations[0].rule).toBe("reviewer-tools-format");
+      expect(violations[0].message).toMatch(/1行|ブロックリスト/);
+    }
+  });
+
   test("*-reviewer 以外のエージェントは tools 省略や Edit/Write 指定でも違反にならない", () => {
     expect(
       lintAgentAsset({
