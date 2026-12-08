@@ -106,10 +106,16 @@ flowchart TD
 
     subgraph L8["8 作成した資産を検査する"]
         S8a["lint-assets スクリプトで作成した資産を検査する"]
-        S8b{"違反があるか？"}
+        S8b{"検査結果は？"}
         S8c["違反を修正する"]
+        S8d{"修正は3回未満か？"}
+        S8e["stderr を報告して停止する"]
+        S8f["残存違反を報告して停止する"]
         S8a --> S8b
-        S8b -->|YES| S8c
+        S8b -->|exit 1 違反あり| S8d
+        S8b -->|exit 2・その他失敗| S8e
+        S8d -->|YES| S8c
+        S8d -->|NO 4回目も違反| S8f
         S8c --> S8a
     end
 
@@ -133,7 +139,9 @@ flowchart TD
     S5f --> S6a
     S6b -->|YES| S7a
     S7a --> S8a
-    S8b -->|NO| S9a
+    S8b -->|exit 0| S9a
+    S8e --> END
+    S8f --> END
     S9b --> END
     S9c --> END
 
@@ -244,7 +252,11 @@ description: <委譲条件を具体的に。いつ・何を・どう返すかを
 
 ### 8. 作成した資産を検査する
 
-`node --experimental-strip-types ${CLAUDE_SKILL_DIR}/../../scripts/lint-assets.ts <作成したファイルパス>` を必須で実行し、違反があれば修正して exit 0 になるまで再実行する。
+`node --experimental-strip-types ${CLAUDE_SKILL_DIR}/../../scripts/lint-assets.ts <作成したファイルパス>` を必須で実行する。
+
+- **exit 0（違反なし）**: Step 9 へ進む。
+- **exit 1（違反あり）**: 違反を修正して再実行する（修正は最大 3 回まで。4 回目の検査でも違反が残る場合は残存違反を報告して停止する）。
+- **exit 2・その他の失敗**: stderr の内容を報告して停止する。
 
 ### 9. 後続作業を案内する
 
