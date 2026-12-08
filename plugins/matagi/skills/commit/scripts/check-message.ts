@@ -7,8 +7,7 @@
  * 終了コード: 0 = 有効 / 1 = 無効 / 2 = 使い方の誤り（stderr にメッセージ、stdout は空）。
  */
 
-import { realpathSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { isDirectRun } from "../../../scripts/is-direct-run.ts";
 
 export const PREFIXES = [
   "feat",
@@ -56,16 +55,6 @@ export const checkMessage = (
   return { valid: true };
 };
 
-const isDirectRun = (): boolean => {
-  const entry = process.argv[1];
-  if (!entry) return false;
-  try {
-    return import.meta.url === pathToFileURL(realpathSync(entry)).href;
-  } catch {
-    return false;
-  }
-};
-
 const usageError = (reason: string): never => {
   process.stderr.write(
     `check-message: ${reason}\n使い方: check-message.ts [--issue <n|x>] <message>\n`,
@@ -101,6 +90,6 @@ const main = (): void => {
   process.exit(result.valid ? 0 : 1);
 };
 
-if (isDirectRun()) {
+if (isDirectRun(import.meta.url)) {
   main();
 }

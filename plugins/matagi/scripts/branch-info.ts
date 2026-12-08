@@ -8,8 +8,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { realpathSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { isDirectRun } from "./is-direct-run.ts";
 
 export type BranchType = "feat" | "fix" | "refactor" | "docs";
 
@@ -43,16 +42,6 @@ export const parseBranch = (name: string): BranchInfo => {
   };
 };
 
-const isDirectRun = (): boolean => {
-  const entry = process.argv[1];
-  if (!entry) return false;
-  try {
-    return import.meta.url === pathToFileURL(realpathSync(entry)).href;
-  } catch {
-    return false;
-  }
-};
-
 const main = (): void => {
   const arg = process.argv[2];
   let branch = arg;
@@ -71,6 +60,6 @@ const main = (): void => {
   process.stdout.write(`${JSON.stringify(parseBranch(branch))}\n`);
 };
 
-if (isDirectRun()) {
+if (isDirectRun(import.meta.url)) {
   main();
 }
