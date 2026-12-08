@@ -44,6 +44,13 @@ const MAX_SKILL_LINES = 500;
 const FRONTMATTER_RE = /^---\r?\n(?:([\s\S]*?)\r?\n)?---(?:\r?\n|$)/;
 const TOP_KEY_RE = /^([A-Za-z0-9_-]+):(.*)$/;
 const BLOCK_SCALAR_RE = /^([>|])([-+])?(?:\s+#.*)?$/;
+const LIST_ITEM_RE = /^\s*-\s+(.*)$/;
+const FORBIDDEN_REVIEWER_TOOLS = new Set([
+  "Edit",
+  "Write",
+  "NotebookEdit",
+  "Agent",
+]);
 
 const unquoteInline = (raw: string): string => {
   const trimmed = raw.trim();
@@ -103,6 +110,31 @@ export const parseFrontmatter = (
     const rest = keyMatch[2].trim();
     const blockMatch = rest.match(BLOCK_SCALAR_RE);
     if (!blockMatch) {
+      if (rest === "" || rest.startsWith("#")) {
+        const listItems: string[] = [];
+        let j = i + 1;
+        while (j < lines.length) {
+          const sub = lines[j];
+          if (sub.trim() === "" || /^\s*#/.test(sub)) {
+            j += 1;
+            continue;
+          }
+          const itemMatch = sub.match(LIST_ITEM_RE);
+          if (!itemMatch) {
+            break;
+          }
+          const item = unquoteInline(itemMatch[1]);
+          if (item !== "") {
+            listItems.push(item);
+          }
+          j += 1;
+        }
+        if (listItems.length > 0) {
+          result[key] = listItems.join(", ");
+          i = j;
+          continue;
+        }
+      }
       result[key] = unquoteInline(rest);
       i += 1;
       continue;
@@ -148,7 +180,7 @@ const lintCommonAsset = (
   expectedName: string,
   kindLabel: string,
   content: string,
-): Violation[] => {
+): { violations: Violation[]; frontmatter: Record<string, string> | null } => {
   const violations: Violation[] = [];
 
   if (!KEBAB_CASE_RE.test(expectedName)) {
@@ -166,7 +198,7 @@ const lintCommonAsset = (
       rule: "frontmatter-missing",
       message: "YAML フロントマターがありません",
     });
-    return violations;
+    return { violations, frontmatter: null };
   }
 
   const name = (frontmatter.name ?? "").trim();
@@ -204,12 +236,12 @@ const lintCommonAsset = (
     });
   }
 
-  return violations;
+  return { violations, frontmatter };
 };
 
 /** スキル資産（SKILL.md）の静的検査を行う。純関数。 */
 export const lintSkillAsset = (input: SkillAssetInput): Violation[] => {
-  const violations = lintCommonAsset(
+  const { violations } = lintCommonAsset(
     input.file,
     input.dirName,
     "スキルディレクトリ",
@@ -236,14 +268,64 @@ export const lintSkillAsset = (input: SkillAssetInput): Violation[] => {
   return violations;
 };
 
+const parseToolsList = (raw: string): string[] =>
+  raw
+    .trim()
+    .replace(/^\[(.*)\]$/, "$1")
+    .split(",")
+    .map((entry) => entry.trim().replace(/^["']|["']$/g, ""))
+    .filter((entry) => entry !== "");
+
 /** エージェント資産（agents/*.md）の静的検査を行う。純関数。 */
-export const lintAgentAsset = (input: AgentAssetInput): Violation[] =>
-  lintCommonAsset(
+export const lintAgentAsset = (input: AgentAssetInput): Violation[] => {
+  const { violations, frontmatter } = lintCommonAsset(
     input.file,
     input.fileStem,
     "エージェントファイル",
     input.content,
   );
+
+  if (!input.fileStem.endsWith("-reviewer") || frontmatter === null) {
+    return violations;
+  }
+
+  const rawTools = (frontmatter.tools ?? "").trim();
+  if (
+    rawTools.startsWith("[") &&
+    (!rawTools.endsWith("]") || rawTools.includes("\n"))
+  ) {
+    violations.push({
+      file: input.file,
+      rule: "reviewer-tools-format",
+      message:
+        "*-reviewer エージェントの tools に複数行のフロースタイル配列は使えません。1行（[Read, Grep]）またはブロックリスト（- Read）で記述してください",
+    });
+    return violations;
+  }
+
+  const tools = parseToolsList(rawTools);
+  if (tools.length === 0) {
+    violations.push({
+      file: input.file,
+      rule: "reviewer-tools-required",
+      message:
+        "*-reviewer エージェントのフロントマターには非空の tools が必要です",
+    });
+  } else {
+    const forbidden = tools.filter((tool) =>
+      FORBIDDEN_REVIEWER_TOOLS.has(tool),
+    );
+    if (forbidden.length > 0) {
+      violations.push({
+        file: input.file,
+        rule: "reviewer-tools-forbidden",
+        message: `*-reviewer エージェントの tools に編集・委譲系ツール (${forbidden.join(", ")}) を含めることはできません`,
+      });
+    }
+  }
+
+  return violations;
+};
 
 const toPosixRel = (base: string, target: string): string =>
   relative(base, target).split("\\").join("/") || basename(target);
