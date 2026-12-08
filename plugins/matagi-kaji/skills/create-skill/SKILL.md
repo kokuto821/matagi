@@ -104,12 +104,21 @@ flowchart TD
         S7a["Write ツールでファイルを作成する"]
     end
 
-    subgraph L8["8 後続作業を案内する"]
-        S8a{"種別はスキルか？"}
-        S8b["skills 配下に配置済みで Claude Code の再起動で反映される旨を案内する"]
-        S8c["agents 配下に配置済みで Claude Code の再起動で反映される旨を案内する"]
-        S8a -->|YES| S8b
-        S8a -->|NO| S8c
+    subgraph L8["8 作成した資産を検査する"]
+        S8a["lint-assets スクリプトで作成した資産を検査する"]
+        S8b{"違反があるか？"}
+        S8c["違反を修正する"]
+        S8a --> S8b
+        S8b -->|YES| S8c
+        S8c --> S8a
+    end
+
+    subgraph L9["9 後続作業を案内する"]
+        S9a{"種別はスキルか？"}
+        S9b["skills 配下に配置済みで Claude Code の再起動で反映される旨を案内する"]
+        S9c["agents 配下に配置済みで Claude Code の再起動で反映される旨を案内する"]
+        S9a -->|YES| S9b
+        S9a -->|NO| S9c
     end
 
     START --> S1a
@@ -124,8 +133,9 @@ flowchart TD
     S5f --> S6a
     S6b -->|YES| S7a
     S7a --> S8a
-    S8b --> END
-    S8c --> END
+    S8b -->|NO| S9a
+    S9b --> END
+    S9c --> END
 
     classDef user fill:#fff3bf,stroke:#f08c00,color:#000
     class S1c,S2b,S6b user
@@ -155,7 +165,7 @@ flowchart TD
 | スキル（知識系） | 名詞句 | `api-conventions` |
 | サブエージェント | 役割名詞 | `code-reviewer`, `docker-expert` |
 
-- kebab-case 必須
+- kebab-case 必須（機械検査は Step 8 の `scripts/lint-assets.ts` で実施）
 - `helper`, `stuff`, `my-skill-v2` 等は不可
 - ユーザー候補が規則不適合→修正案提示後に確認
 
@@ -232,7 +242,11 @@ description: <委譲条件を具体的に。いつ・何を・どう返すかを
 
 承認後、Write ツールでファイル作成。
 
-### 8. 後続作業を案内する
+### 8. 作成した資産を検査する
+
+`node --experimental-strip-types ${CLAUDE_SKILL_DIR}/../../scripts/lint-assets.ts <作成したファイルパス>` を必須で実行し、違反があれば修正して exit 0 になるまで再実行する。
+
+### 9. 後続作業を案内する
 
 スキル作成時の評価案内（`evaluate-skill` への誘導）の線引き・評価ケース置き場: [[skill-roles-rule]] (`shared-rules/skill-roles/skill-roles-rule.md`)。
 
