@@ -30,16 +30,13 @@ const HEADING_PROC_RE = /^(#{1,6})\s+(?:手順|指示|呼ばれたときの手�
 const LABEL_PROC_RE = /^呼ばれたときの手順[:：]\s*$/;
 const ANY_HEADING_RE = /^(#{1,6})\s+\S/;
 const ANY_LABEL_RE = /^[^\s#].*[:：]\s*$/;
-const MERMAID_START_RE = /^```mermaid\s*$/;
-const FENCE_RE = /^```/;
-const SUBGRAPH_FORMAT_RE = /^subgraph\s+(L(\d+))\["(\d+)\s+([^"—]+)"\]$/;
-const TERMINAL_QUOTED_RE = /^([A-Za-z0-9_]+)\(\["([^"]*)"\]\)$/;
+const TERMINAL_QUOTED_RE = /^([A-Za-z0-9_]+)\(\["(.*)"\]\)$/;
 const TERMINAL_UNQUOTED_RE = /^([A-Za-z0-9_]+)\(\[([^\]]*)\]\)$/;
 const EDGE_RE =
   /^([A-Za-z0-9_]+)\s*(?:-->|-.->|==>)(?:\|([^|]*)\|)?\s*([A-Za-z0-9_]+)$/;
-const PROCESS_QUOTED_RE = /^([A-Za-z0-9_]+)\["([^"]*)"\]$/;
+const PROCESS_QUOTED_RE = /^([A-Za-z0-9_]+)\["(.*)"\]$/;
 const PROCESS_UNQUOTED_RE = /^([A-Za-z0-9_]+)\[([^\]]*)\]$/;
-const DECISION_QUOTED_RE = /^([A-Za-z0-9_]+)\{"([^"]*)"\}$/;
+const DECISION_QUOTED_RE = /^([A-Za-z0-9_]+)\{"(.*)"\}$/;
 const DECISION_UNQUOTED_RE = /^([A-Za-z0-9_]+)\{([^}]*)\}$/;
 const FORBIDDEN_LABEL_CHAR_RE = /[`<>#;、()（）]/;
 
@@ -54,12 +51,49 @@ const LEGEND_DELEGATE = "凡例: 青 = 他スキル・エージェントへの�
 const LEGEND_BOTH =
   "凡例: 黄 = ユーザーの確認・承認、青 = 他スキル・エージェントへの委譲";
 
+const SUBGRAPH_FORMAT_RE = /^subgraph\s+(L(\d+))\["(\d+)\s+([^"—]+)"\]$/;
+
+interface FenceState {
+  char: "`" | "~";
+  length: number;
+}
+
+const FENCE_OPEN_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+const FENCE_CLOSE_RE = /^ {0,3}(`{3,}|~{3,})\s*$/;
+
+const matchFenceOpen = (
+  line: string,
+): (FenceState & { info: string }) | null => {
+  const match = line.match(FENCE_OPEN_RE);
+  if (!match) {
+    return null;
+  }
+  const char = match[1][0] as "`" | "~";
+  const info = match[2].trim();
+  if (char === "`" && info.includes("`")) {
+    return null;
+  }
+  return { char, length: match[1].length, info };
+};
+
+const matchFenceClose = (line: string, fence: FenceState): boolean => {
+  const match = line.match(FENCE_CLOSE_RE);
+  return (
+    match !== null &&
+    match[1][0] === fence.char &&
+    match[1].length >= fence.length
+  );
+};
+
 interface ProcedureSection {
   headingLine: number;
   startIndex: number;
   endIndex: number;
 }
 
+/**
+ * 1ファイルにつき単一の手順セクションのみ存在する前提で、先頭の一致箇所を返す。
+ */
 const findProcedureSection = (lines: string[]): ProcedureSection | null => {
   let startIdx = 0;
   const joined = lines.join("\n");
@@ -68,18 +102,22 @@ const findProcedureSection = (lines: string[]): ProcedureSection | null => {
     startIdx = fmMatch[0].replace(/\n$/, "").split("\n").length;
   }
 
-  let inFence = false;
+  let fence: FenceState | null = null;
   let headingLine = -1;
   let headingLevel = 0;
   let isLabelHeading = false;
 
   for (let i = startIdx; i < lines.length; i++) {
     const line = lines[i];
-    if (FENCE_RE.test(line)) {
-      inFence = !inFence;
+    if (fence !== null) {
+      if (matchFenceClose(line, fence)) {
+        fence = null;
+      }
       continue;
     }
-    if (inFence) {
+    const open = matchFenceOpen(line);
+    if (open) {
+      fence = { char: open.char, length: open.length };
       continue;
     }
     const hMatch = line.match(HEADING_PROC_RE);
@@ -87,6 +125,7 @@ const findProcedureSection = (lines: string[]): ProcedureSection | null => {
       headingLine = i;
       headingLevel = hMatch[1].length;
       isLabelHeading = false;
+      // 単一の手順セクション前提のため、最初の見出しで打ち切る
       break;
     }
     if (LABEL_PROC_RE.test(line)) {
@@ -102,14 +141,18 @@ const findProcedureSection = (lines: string[]): ProcedureSection | null => {
   }
 
   let endIndex = lines.length;
-  inFence = false;
+  fence = null;
   for (let i = headingLine + 1; i < lines.length; i++) {
     const line = lines[i];
-    if (FENCE_RE.test(line)) {
-      inFence = !inFence;
+    if (fence !== null) {
+      if (matchFenceClose(line, fence)) {
+        fence = null;
+      }
       continue;
     }
-    if (inFence) {
+    const open = matchFenceOpen(line);
+    if (open) {
+      fence = { char: open.char, length: open.length };
       continue;
     }
     const nextH = line.match(ANY_HEADING_RE);
@@ -142,13 +185,27 @@ const extractMermaidBlocks = (
   endIndex: number,
 ): MermaidBlock[] => {
   const blocks: MermaidBlock[] = [];
+  let outerFence: FenceState | null = null;
   let i = startIndex;
   while (i < endIndex) {
-    if (MERMAID_START_RE.test(lines[i])) {
+    const line = lines[i];
+    if (outerFence !== null) {
+      if (matchFenceClose(line, outerFence)) {
+        outerFence = null;
+      }
+      i += 1;
+      continue;
+    }
+    const open = matchFenceOpen(line);
+    if (!open) {
+      i += 1;
+      continue;
+    }
+    if (open.char === "`" && open.info === "mermaid") {
       const startLine = i + 1;
       const contentLines: Array<{ lineNum: number; raw: string }> = [];
       let j = i + 1;
-      while (j < endIndex && !FENCE_RE.test(lines[j])) {
+      while (j < endIndex && !matchFenceClose(lines[j], open)) {
         contentLines.push({ lineNum: j + 1, raw: lines[j] });
         j += 1;
       }
@@ -156,6 +213,7 @@ const extractMermaidBlocks = (
       i = j + 1;
       continue;
     }
+    outerFence = { char: open.char, length: open.length };
     i += 1;
   }
   return blocks;
@@ -412,6 +470,15 @@ const lintMermaidBlock = (
         }
       } else {
         seenCrossEdges = true;
+        const fromLane = from.match(/^S(\d+)[a-z]+$/);
+        const toLane = edgeMatch[3].match(/^S(\d+)[a-z]+$/);
+        if (fromLane && toLane && fromLane[1] === toLane[1]) {
+          add(
+            lineNum,
+            "same-lane-edge-outside-subgraph",
+            `同一レーン L${fromLane[1]} 内のエッジは subgraph 内に書いてください`,
+          );
+        }
       }
       continue;
     }
@@ -496,11 +563,18 @@ const lintMermaidBlock = (
       '開始ノード START(["START"]) がありません',
     );
   }
-  if (!declaredNodes.has("END")) {
+  const hasExitTerminal = Array.from(declaredNodes.entries()).some(
+    ([id, info]) =>
+      id === "END" ||
+      (info.kind === "terminal" &&
+        id.toLowerCase() !== "start" &&
+        id.toLowerCase() !== "end"),
+  );
+  if (!hasExitTerminal) {
     add(
       block.startLine,
       "terminal-end-missing",
-      '終了ノード END(["END"]) がありません',
+      '終了ノード END(["END"]) または終端形ノードがありません',
     );
   }
 

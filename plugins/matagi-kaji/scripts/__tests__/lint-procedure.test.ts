@@ -261,6 +261,42 @@ describe("lintProcedureContent - 方向・終端ノード・レーン・ノー�
       (v) => v.rule,
     );
     expect(rules3).toContain("node-outside-subgraph");
+
+    const sameLaneOutside = VALID_SKILL.replace(
+      "        S1c --> S1b\n    end",
+      "    end\n    S1c --> S1b",
+    );
+    const rules4 = lintProcedureContent("SKILL.md", sameLaneOutside).map(
+      (v) => v.rule,
+    );
+    expect(rules4).toContain("same-lane-edge-outside-subgraph");
+  });
+
+  test("END の代わりに Wait や Resume 等の終端形ノードがあっても terminal-end-missing にならない", () => {
+    const withWait = VALID_SKILL.replace(
+      '    END(["END"])\n',
+      '    Wait(["ユーザー応答待ち"])\n',
+    ).replace("    S2a --> END", "    S2a --> Wait");
+    expect(lintProcedureContent("SKILL.md", withWait)).toEqual([]);
+  });
+
+  test("外側コードフェンス内の ```mermaid は手順図として抽出されない", () => {
+    const withOuterFence = [
+      VALID_SKILL,
+      "",
+      "````markdown",
+      "```mermaid",
+      "flowchart LR",
+      "```",
+      "````",
+      "",
+      "~~~~markdown",
+      "```mermaid",
+      "flowchart LR",
+      "```",
+      "~~~~",
+    ].join("\n");
+    expect(lintProcedureContent("SKILL.md", withOuterFence)).toEqual([]);
   });
 });
 
@@ -295,6 +331,22 @@ describe("lintProcedureContent - 分岐・ラベル文字", () => {
     expect(
       lintProcedureContent("SKILL.md", forbidden).map((v) => v.rule),
     ).toContain("label-forbidden-chars");
+  });
+
+  test('ラベル内に " を含む引用符付きノードを label-unquoted と誤判定しない', () => {
+    const innerQuotes = VALID_SKILL.replace(
+      'END(["END"])',
+      'END(["END"])\n    Wait(["\\"待機\\" 状態"])',
+    )
+      .replace(
+        'S2a["専門エージェントへ委譲する"]',
+        'S2a["\\"agent\\" へ委譲する"]',
+      )
+      .replace(
+        'S1b{"入力が足りているか？"}',
+        'S1b{"\\"入力\\" が足りているか？"}',
+      );
+    expect(lintProcedureContent("SKILL.md", innerQuotes)).toEqual([]);
   });
 });
 
@@ -384,9 +436,40 @@ describe("CLI", () => {
   });
 });
 
+const countByFileRule = (
+  items: ReadonlyArray<{ file: string; rule: string }>,
+): Record<string, number> => {
+  const counts: Record<string, number> = {};
+  for (const { file, rule } of items) {
+    const key = `${file}\0${rule}`;
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return counts;
+};
+
 describe("リポジトリガード", () => {
+  test("(file, rule) 件数比較は line ずれを許容し、増加・減少を検出する", () => {
+    const baseline = [
+      { file: "a.md", rule: "r1" },
+      { file: "a.md", rule: "r1" },
+      { file: "b.md", rule: "r2" },
+    ];
+    const shifted = [
+      { file: "a.md", rule: "r1", line: 99 },
+      { file: "a.md", rule: "r1", line: 120 },
+      { file: "b.md", rule: "r2", line: 5 },
+    ];
+    expect(countByFileRule(shifted)).toEqual(countByFileRule(baseline));
+
+    const added = [...shifted, { file: "b.md", rule: "r2", line: 10 }];
+    expect(countByFileRule(added)).not.toEqual(countByFileRule(baseline));
+
+    const shrunk = shifted.slice(1);
+    expect(countByFileRule(shrunk)).not.toEqual(countByFileRule(baseline));
+  });
+
   test.skipIf(!existsSync(join(REPO_ROOT, ".git")))(
-    "このリポジトリの違反一覧がベースラインと完全一致する",
+    "このリポジトリの違反件数が (file, rule) ごとにベースラインと一致する",
     () => {
       const result = runCli(REPO_ROOT, [REPO_ROOT]);
       expect([0, 1]).toContain(result.status);
@@ -395,19 +478,15 @@ describe("リポジトリガード", () => {
         valid: boolean;
         violations: Array<{ file: string; line: number; rule: string }>;
       };
-      const actual = parsed.violations.map(({ file, rule, line }) => ({
-        file,
-        rule,
-        line,
-      }));
       const baseline = JSON.parse(
         readFileSync(BASELINE_PATH, "utf8"),
       ) as Array<{
         file: string;
         rule: string;
-        line: number;
       }>;
-      expect(actual).toEqual(baseline);
+      expect(countByFileRule(parsed.violations)).toEqual(
+        countByFileRule(baseline),
+      );
     },
   );
 });

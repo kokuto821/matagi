@@ -1,97 +1,82 @@
 [
   {
     "file": "plugins/matagi-kaji/skills/evaluate-skill/SKILL.md",
-    "rule": "decision-edge-count",
-    "line": 63
+    "rule": "decision-edge-count"
   },
   {
     "file": "plugins/matagi-kaji/skills/evaluate-skill/SKILL.md",
-    "rule": "decision-edge-label",
-    "line": 94
+    "rule": "decision-edge-label"
   },
   {
     "file": "plugins/matagi-kaji/skills/evaluate-skill/SKILL.md",
-    "rule": "decision-edge-label",
-    "line": 95
+    "rule": "decision-edge-label"
   },
   {
     "file": "plugins/matagi/skills/commit/SKILL.md",
-    "rule": "decision-edge-count",
-    "line": 100
+    "rule": "decision-edge-count"
   },
   {
     "file": "plugins/matagi/skills/commit/SKILL.md",
-    "rule": "decision-edge-label",
-    "line": 106
+    "rule": "decision-edge-label"
   },
   {
     "file": "plugins/matagi/skills/commit/SKILL.md",
-    "rule": "decision-edge-label",
-    "line": 110
+    "rule": "decision-edge-label"
   },
   {
     "file": "plugins/matagi/skills/commit/SKILL.md",
-    "rule": "node-id-format",
-    "line": 118
+    "rule": "node-id-format"
   },
   {
     "file": "plugins/matagi/skills/commit/SKILL.md",
-    "rule": "node-id-format",
-    "line": 119
+    "rule": "node-id-format"
   },
   {
     "file": "plugins/matagi/skills/commit/SKILL.md",
-    "rule": "node-id-format",
-    "line": 120
+    "rule": "node-id-format"
   },
   {
     "file": "plugins/matagi/skills/commit/SKILL.md",
-    "rule": "cross-lane-edge-in-subgraph",
-    "line": 121
+    "rule": "cross-lane-edge-in-subgraph"
   },
   {
     "file": "plugins/matagi/skills/commit/SKILL.md",
-    "rule": "cross-lane-edge-in-subgraph",
-    "line": 122
+    "rule": "cross-lane-edge-in-subgraph"
   },
   {
     "file": "plugins/matagi/skills/commit/SKILL.md",
-    "rule": "node-id-format",
-    "line": 126
+    "rule": "node-id-format"
   },
   {
     "file": "plugins/matagi/skills/commit/SKILL.md",
-    "rule": "node-id-format",
-    "line": 127
+    "rule": "node-id-format"
   },
   {
     "file": "plugins/matagi/skills/commit/SKILL.md",
-    "rule": "node-id-format",
-    "line": 128
+    "rule": "node-id-format"
   },
   {
     "file": "plugins/matagi/skills/commit/SKILL.md",
-    "rule": "cross-lane-edge-in-subgraph",
-    "line": 129
+    "rule": "cross-lane-edge-in-subgraph"
   },
   {
     "file": "plugins/matagi/skills/commit/SKILL.md",
-    "rule": "cross-lane-edge-in-subgraph",
-    "line": 130
+    "rule": "cross-lane-edge-in-subgraph"
+  },
+  {
+    "file": "plugins/matagi/skills/commit/SKILL.md",
+    "rule": "same-lane-edge-outside-subgraph"
   },
   {
     "file": "plugins/matagi/skills/hikitsugi/SKILL.md",
-    "rule": "procedure-mermaid-missing",
-    "line": 12
+    "rule": "procedure-mermaid-missing"
   },
   {
     "file": "plugins/matagi/skills/openspec-workflow/SKILL.md",
-    "rule": "subgraph-sequence",
-    "line": 34
+    "rule": "subgraph-sequence"
   },
   {
     "file": "plugins/matagi/skills/strict-mode/SKILL.md",
-    "rule": "procedure-mermaid-missing",
-    "line": 16
+    "rule": "procedure-mermaid-missing"
   }
 ]
