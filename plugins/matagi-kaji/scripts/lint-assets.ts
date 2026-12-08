@@ -10,7 +10,7 @@
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { basename, dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { isDirectRun } from "../../matagi/scripts/is-direct-run.ts";
 
 export interface Violation {
@@ -41,18 +41,15 @@ export interface AgentAssetInput {
 const KEBAB_CASE_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MAX_DESCRIPTION_TOTAL = 1536;
 const MAX_SKILL_LINES = 500;
-const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
+const FRONTMATTER_RE = /^---\r?\n(?:([\s\S]*?)\r?\n)?---(?:\r?\n|$)/;
 const TOP_KEY_RE = /^([A-Za-z0-9_-]+):(.*)$/;
 const BLOCK_SCALAR_RE = /^([>|])([-+])?(?:\s+#.*)?$/;
 
 const unquoteInline = (raw: string): string => {
   const trimmed = raw.trim();
-  if (
-    trimmed.length >= 2 &&
-    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-      (trimmed.startsWith("'") && trimmed.endsWith("'")))
-  ) {
-    return trimmed.slice(1, -1);
+  const quotedMatch = trimmed.match(/^("[^"]*"|'[^']*')(?:\s+#.*)?$/);
+  if (quotedMatch) {
+    return quotedMatch[1].slice(1, -1);
   }
   return trimmed.replace(/\s+#.*$/, "").trim();
 };
@@ -87,7 +84,7 @@ export const parseFrontmatter = (
   if (!match) {
     return null;
   }
-  const lines = match[1].split(/\r?\n/);
+  const lines = (match[1] ?? "").split(/\r?\n/);
   const result: Record<string, string> = {};
 
   let i = 0;
@@ -252,25 +249,28 @@ const toPosixRel = (base: string, target: string): string =>
   relative(base, target).split("\\").join("/") || basename(target);
 
 const lintSkillFile = (skillFile: string, baseDir: string): Violation[] => {
-  const skillDir = dirname(skillFile);
+  const absSkillFile = resolve(skillFile);
+  const skillDir = dirname(absSkillFile);
   const evalsDir = join(skillDir, "evals");
   const hasEvalsDir = existsSync(evalsDir) && statSync(evalsDir).isDirectory();
   const hasEvalsReadme = hasEvalsDir && existsSync(join(evalsDir, "README.md"));
   return lintSkillAsset({
-    file: toPosixRel(baseDir, skillFile),
+    file: toPosixRel(baseDir, absSkillFile),
     dirName: basename(skillDir),
-    content: readFileSync(skillFile, "utf8"),
+    content: readFileSync(absSkillFile, "utf8"),
     hasEvalsDir,
     hasEvalsReadme,
   });
 };
 
-const lintAgentFile = (agentFile: string, baseDir: string): Violation[] =>
-  lintAgentAsset({
-    file: toPosixRel(baseDir, agentFile),
-    fileStem: basename(agentFile, ".md"),
-    content: readFileSync(agentFile, "utf8"),
+const lintAgentFile = (agentFile: string, baseDir: string): Violation[] => {
+  const absAgentFile = resolve(agentFile);
+  return lintAgentAsset({
+    file: toPosixRel(baseDir, absAgentFile),
+    fileStem: basename(absAgentFile, ".md"),
+    content: readFileSync(absAgentFile, "utf8"),
   });
+};
 
 const collectRepoViolations = (root: string): Violation[] => {
   const pluginsDir = join(root, "plugins");
@@ -330,24 +330,29 @@ const fail = (message: string): never => {
 };
 
 const lintTarget = (target: string, cwd: string): Violation[] => {
-  if (!existsSync(target)) {
+  const resolved = resolve(cwd, target);
+  if (!existsSync(resolved)) {
     fail(`パスが存在しません: ${target}`);
   }
-  const stat = statSync(target);
+  const stat = statSync(resolved);
   if (stat.isDirectory()) {
-    const directSkill = join(target, "SKILL.md");
-    if (existsSync(directSkill) && !existsSync(join(target, "plugins"))) {
+    const pluginsDir = join(resolved, "plugins");
+    if (existsSync(pluginsDir) && statSync(pluginsDir).isDirectory()) {
+      return collectRepoViolations(resolved);
+    }
+    const directSkill = join(resolved, "SKILL.md");
+    if (existsSync(directSkill) && statSync(directSkill).isFile()) {
       return lintSkillFile(directSkill, cwd);
     }
-    return collectRepoViolations(target);
+    fail(`検査対象のスキルまたはリポジトリルートではありません: ${target}`);
   }
   if (stat.isFile()) {
-    const name = basename(target);
+    const name = basename(resolved);
     if (name === "SKILL.md") {
-      return lintSkillFile(target, cwd);
+      return lintSkillFile(resolved, cwd);
     }
     if (name.endsWith(".md") && name !== "README.md") {
-      return lintAgentFile(target, cwd);
+      return lintAgentFile(resolved, cwd);
     }
     fail(`検査対象のスキルまたはエージェントファイルではありません: ${target}`);
   }

@@ -61,7 +61,8 @@ describe("parseFrontmatter", () => {
       "  1行目の説明。",
       "  2行目の説明。",
       '# when_to_use: "コメント行は無視される"',
-      'when_to_use: "追加トリガー"',
+      'when_to_use: "追加トリガー" # 行末コメント',
+      "author: 'matagi' # シングルクォートコメント",
       "---",
       "",
       "# 本文",
@@ -71,6 +72,7 @@ describe("parseFrontmatter", () => {
       name: "my-skill",
       description: "1行目の説明。 2行目の説明。",
       when_to_use: "追加トリガー",
+      author: "matagi",
     });
   });
 
@@ -87,6 +89,11 @@ describe("parseFrontmatter", () => {
   test("フロントマターが無い・閉じていない場合は null を返す", () => {
     expect(parseFrontmatter("# no frontmatter\n")).toBeNull();
     expect(parseFrontmatter("---\nname: unclosed\n")).toBeNull();
+  });
+
+  test("空のフロントマターは空オブジェクトを返す", () => {
+    expect(parseFrontmatter("---\n---\n")).toEqual({});
+    expect(parseFrontmatter("---\r\n---\r\n")).toEqual({});
   });
 });
 
@@ -151,6 +158,20 @@ describe("lintSkillAsset", () => {
     expect(
       violations.filter((v) => v.rule === "frontmatter-required"),
     ).toHaveLength(2);
+  });
+
+  test("空のフロントマターでは frontmatter-missing ではなく frontmatter-required を報告する", () => {
+    const violations = lintSkillAsset({
+      file: "plugins/matagi/skills/my-skill/SKILL.md",
+      dirName: "my-skill",
+      content: "---\n---\n",
+      hasEvalsDir: false,
+      hasEvalsReadme: false,
+    });
+    expect(violations.map((v) => v.rule)).toEqual([
+      "frontmatter-required",
+      "frontmatter-required",
+    ]);
   });
 
   test("name とディレクトリ名の不一致を検出する", () => {
@@ -331,10 +352,44 @@ describe("lint-assets CLI", () => {
 
       expect(runCli(dir, [skillFile]).status).toBe(0);
       expect(runCli(dir, [skillDir]).status).toBe(0);
+      expect(runCli(skillDir, ["."]).status).toBe(0);
+      expect(runCli(skillDir, ["SKILL.md"]).status).toBe(0);
     });
   });
 
-  test("未知のオプション・存在しないパスは stderr にメッセージを出し exit 2、stdout は空", () => {
+  test("単一エージェント .md ファイルを引数に指定して検査できる（適合=exit 0 / 違反=exit 1）", () => {
+    withTempDir("lint-assets-agent-", (dir) => {
+      const goodAgent = writeFixture(
+        dir,
+        "plugins/sample/agents/good-agent.md",
+        "---\nname: good-agent\ndescription: 良いエージェント\n---\n",
+      );
+      const badAgent = writeFixture(
+        dir,
+        "plugins/sample/agents/bad-agent.md",
+        "---\nname: wrong-name\ndescription: 不正なエージェント\n---\n",
+      );
+
+      const okRes = runCli(dir, [goodAgent]);
+      expect(okRes.status).toBe(0);
+      expect(okRes.stderr).toBe("");
+      expect(JSON.parse(okRes.stdout)).toEqual({
+        valid: true,
+        violations: [],
+      });
+
+      const ngRes = runCli(dir, [badAgent]);
+      expect(ngRes.status).toBe(1);
+      expect(ngRes.stderr).toBe("");
+      const parsed = JSON.parse(ngRes.stdout);
+      expect(parsed.valid).toBe(false);
+      expect(parsed.violations.map((v: { rule: string }) => v.rule)).toEqual([
+        "frontmatter-name-mismatch",
+      ]);
+    });
+  });
+
+  test("未知のオプション・存在しないパス・非資産ターゲットは stderr にメッセージを出し exit 2、stdout は空", () => {
     withTempDir("lint-assets-err-", (dir) => {
       const optRes = runCli(dir, ["--unknown"]);
       expect(optRes.status).toBe(2);
@@ -345,6 +400,19 @@ describe("lint-assets CLI", () => {
       expect(missingRes.status).toBe(2);
       expect(missingRes.stdout).toBe("");
       expect(missingRes.stderr.length).toBeGreaterThan(0);
+
+      const txtFile = writeFixture(dir, "notes.txt", "not an asset\n");
+      const nonAssetFileRes = runCli(dir, [txtFile]);
+      expect(nonAssetFileRes.status).toBe(2);
+      expect(nonAssetFileRes.stdout).toBe("");
+      expect(nonAssetFileRes.stderr.length).toBeGreaterThan(0);
+
+      const emptyDir = join(dir, "plain-dir");
+      mkdirSync(emptyDir);
+      const nonAssetDirRes = runCli(dir, [emptyDir]);
+      expect(nonAssetDirRes.status).toBe(2);
+      expect(nonAssetDirRes.stdout).toBe("");
+      expect(nonAssetDirRes.stderr.length).toBeGreaterThan(0);
     });
   });
 });
