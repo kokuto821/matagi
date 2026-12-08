@@ -603,4 +603,28 @@ describe("checkTemplateSync", () => {
       },
     ]);
   });
+
+  test("コードフェンス内にしか固定文がない場合は template-drift を返す", () => {
+    const fencedOnlyText = toText([
+      "呼ばれたときの手順:",
+      "",
+      "```markdown",
+      TRANSITION_TEXT,
+      "```",
+    ]);
+
+    const findings = checkTemplateSync(
+      AGENT_TEMPLATE_PATH,
+      fencedOnlyText,
+      phraseReaderOf(TEMPLATE_PHRASES),
+    );
+
+    expect(findings).toStrictEqual([
+      {
+        kind: "template-drift",
+        line: 1,
+        message: expect.stringContaining(TRANSITION_SOURCE),
+      },
+    ]);
+  });
 });

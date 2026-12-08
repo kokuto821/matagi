@@ -133,17 +133,24 @@ function containsExactLines(
   return false;
 }
 
+// テンプレートファイルが参照する共通文言ファイルのパス一覧を返す。
+export function templateSourcePathsOf(file: string): readonly string[] {
+  return TEMPLATE_FIXED_SENTENCES[file] ?? [];
+}
+
 // テンプレート内の素の固定文が、対応する共通文言ファイルと一致しているか検証する。
 export function checkTemplateSync(
   file: string,
   text: string,
   readPhrase: ReadFile,
 ): Finding[] {
-  const sources = TEMPLATE_FIXED_SENTENCES[file];
-  if (sources === undefined) {
+  const sources = templateSourcePathsOf(file);
+  if (sources.length === 0) {
     return [];
   }
-  const textLines = text.split(LINE_BREAK_PATTERN);
+  const textLines = scannableLinesOf(text.split(LINE_BREAK_PATTERN)).map(
+    ({ text: line }) => line,
+  );
   const findings: Finding[] = [];
   for (const sourcePath of sources) {
     const phrase = readPhrase(sourcePath);

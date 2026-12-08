@@ -1406,6 +1406,26 @@ describe("check（共通文言ファイルと複数ファイル）", () => {
     expect(lines[0]).toContain(TEMPLATE_AGENT);
     expect(lines[0]).toContain(TRANSITION_SOURCE);
   });
+
+  test("テンプレートが参照する共通文言ファイルに frontmatter や @import がある場合は checkPhraseFile の指摘を返す", () => {
+    const files = filesOf(CWD, {
+      [TEMPLATE_AGENT]: toText([TRANSITION_LINE]),
+      [TRANSITION_SOURCE]: toText([
+        "---",
+        "title: bad",
+        "---",
+        TRANSITION_LINE,
+      ]),
+    });
+
+    const result = runIn(["check", TEMPLATE_AGENT], files);
+
+    const lines = stdoutLinesOf(result);
+    expect(result.status).toBe(STATUS_FINDINGS);
+    expect(
+      lines.filter((line) => line.startsWith(`${TRANSITION_SOURCE}:`)),
+    ).toHaveLength(1);
+  });
 });
 
 describe("parsePlan", () => {

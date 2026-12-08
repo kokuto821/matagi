@@ -5,7 +5,12 @@ import { join, relative, resolve, sep } from "node:path";
 import type { ParseArgsOptionsConfig } from "node:util";
 import { parseArgs } from "node:util";
 import { planApply } from "./apply.ts";
-import { checkBlocks, checkPhraseFile, checkTemplateSync } from "./check.ts";
+import {
+  checkBlocks,
+  checkPhraseFile,
+  checkTemplateSync,
+  templateSourcePathsOf,
+} from "./check.ts";
 import type { DetectOptions, SourceFile } from "./detect.ts";
 import { detectCandidates } from "./detect.ts";
 import { expandBlocks, findingOfExpandError } from "./expand.ts";
@@ -311,11 +316,12 @@ function runCheck(context: Context, sources: SourceFile[]): number {
     ),
   ]);
   const phrasePaths = uniqueOf(
-    sources.flatMap(({ text }) =>
-      parseImportBlocks(text)
+    sources.flatMap(({ file, text }) => [
+      ...parseImportBlocks(text)
         .blocks.map(({ path }) => path)
         .filter(isRootRelativePath),
-    ),
+      ...templateSourcePathsOf(file),
+    ]),
   );
   // ルート外のパスは読まない。読めない共通文言ファイルは checkBlocks が報告済みなので、ここでは読めたものだけ検査する。
   const phraseLines = phrasePaths.flatMap((path) => {
