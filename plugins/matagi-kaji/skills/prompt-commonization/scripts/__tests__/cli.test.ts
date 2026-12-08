@@ -1352,6 +1352,80 @@ describe("check（共通文言ファイルと複数ファイル）", () => {
     expect(lines).toHaveLength(1);
     expect(lines[0]).toMatch(new RegExp(`^${THIRD_TARGET}:`));
   });
+
+  const TEMPLATE_SKILL = "plugins/matagi-kaji/template/skills/SKILL.md";
+  const TEMPLATE_AGENT = "plugins/matagi-kaji/template/agents/AGENT.md";
+  const TRANSITION_SOURCE =
+    "plugins/matagi-kaji/prompt-commons/transition-note.md";
+  const LEGEND_SOURCE =
+    "plugins/matagi-kaji/prompt-commons/legend-user-and-delegation.md";
+  const TRANSITION_LINE = "遷移は図に従い、判定基準・詳細は下の本文に従う。";
+  const LEGEND_LINE =
+    "凡例: 黄 = ユーザーの確認・承認、青 = 他スキル・エージェントへの委譲";
+
+  test("テンプレートの固定文が共通文言ファイルと一致していれば終了コード 0 を返す", () => {
+    const files = filesOf(CWD, {
+      [TEMPLATE_SKILL]: toText([TRANSITION_LINE, "", LEGEND_LINE]),
+      [TEMPLATE_AGENT]: toText([TRANSITION_LINE]),
+      [TRANSITION_SOURCE]: toText([TRANSITION_LINE]),
+      [LEGEND_SOURCE]: toText([LEGEND_LINE]),
+    });
+
+    const result = runIn(["check", "plugins/matagi-kaji/template"], files);
+
+    expect(result.status).toBe(STATUS_OK);
+    expect(stdoutLinesOf(result)).toStrictEqual([]);
+  });
+
+  test("テンプレートの固定文が食い違う場合はテンプレートと共通文言ファイルの両方を含む指摘を返す", () => {
+    const files = filesOf(CWD, {
+      [TEMPLATE_SKILL]: toText(["書き換えた文", "", LEGEND_LINE]),
+      [TRANSITION_SOURCE]: toText([TRANSITION_LINE]),
+      [LEGEND_SOURCE]: toText([LEGEND_LINE]),
+    });
+
+    const result = runIn(["check", TEMPLATE_SKILL], files);
+
+    const lines = stdoutLinesOf(result);
+    expect(result.status).toBe(STATUS_FINDINGS);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain(TEMPLATE_SKILL);
+    expect(lines[0]).toContain(TRANSITION_SOURCE);
+  });
+
+  test("テンプレートが参照する共通文言ファイルが欠落している場合は両方のパスを含む指摘を返す", () => {
+    const files = filesOf(CWD, {
+      [TEMPLATE_AGENT]: toText([TRANSITION_LINE]),
+    });
+
+    const result = runIn(["check", TEMPLATE_AGENT], files);
+
+    const lines = stdoutLinesOf(result);
+    expect(result.status).toBe(STATUS_FINDINGS);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain(TEMPLATE_AGENT);
+    expect(lines[0]).toContain(TRANSITION_SOURCE);
+  });
+
+  test("テンプレートが参照する共通文言ファイルに frontmatter や @import がある場合は checkPhraseFile の指摘を返す", () => {
+    const files = filesOf(CWD, {
+      [TEMPLATE_AGENT]: toText([TRANSITION_LINE]),
+      [TRANSITION_SOURCE]: toText([
+        "---",
+        "title: bad",
+        "---",
+        TRANSITION_LINE,
+      ]),
+    });
+
+    const result = runIn(["check", TEMPLATE_AGENT], files);
+
+    const lines = stdoutLinesOf(result);
+    expect(result.status).toBe(STATUS_FINDINGS);
+    expect(
+      lines.filter((line) => line.startsWith(`${TRANSITION_SOURCE}:`)),
+    ).toHaveLength(1);
+  });
 });
 
 describe("parsePlan", () => {

@@ -2,7 +2,12 @@
 // 記法の正: shared-rules/prompt-commonization/commonization-rule.md
 
 import type { Finding } from "./findings.ts";
-import { findingOfParseError, findingOfPhraseFailure } from "./findings.ts";
+import {
+  findingOfParseError,
+  findingOfPhraseFailure,
+  missingPhraseMessageOf,
+  templateDriftMessageOf,
+} from "./findings.ts";
 import type { ReadFile } from "./markdown-scan.ts";
 import {
   IMPORT_END_PATTERN,
@@ -11,6 +16,7 @@ import {
   isRootRelativePath,
   LINE_BREAK_PATTERN,
   parseImportBlocks,
+  phraseLinesOf,
   scannableLinesOf,
   startsWithFrontmatter,
   unclosedFenceLineOf,
@@ -93,4 +99,77 @@ export function checkPhraseFile(content: string): Finding[] {
     });
   }
   return findings.sort((a, b) => a.line - b.line);
+}
+
+const TEMPLATE_FIXED_SENTENCES: Record<string, readonly string[]> = {
+  "plugins/matagi-kaji/template/skills/SKILL.md": [
+    "plugins/matagi-kaji/prompt-commons/transition-note.md",
+    "plugins/matagi-kaji/prompt-commons/legend-user-and-delegation.md",
+  ],
+  "plugins/matagi-kaji/template/agents/AGENT.md": [
+    "plugins/matagi-kaji/prompt-commons/transition-note.md",
+  ],
+};
+
+function containsExactLines(
+  textLines: readonly string[],
+  phraseLines: readonly string[],
+): boolean {
+  if (
+    phraseLines.length === 0 ||
+    (phraseLines.length === 1 && phraseLines[0] === "")
+  ) {
+    return false;
+  }
+  for (let i = 0; i <= textLines.length - phraseLines.length; i++) {
+    if (
+      phraseLines.every(
+        (phraseLine, offset) => textLines[i + offset] === phraseLine,
+      )
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// テンプレートファイルが参照する共通文言ファイルのパス一覧を返す。
+export function templateSourcePathsOf(file: string): readonly string[] {
+  return TEMPLATE_FIXED_SENTENCES[file] ?? [];
+}
+
+// テンプレート内の素の固定文が、対応する共通文言ファイルと一致しているか検証する。
+export function checkTemplateSync(
+  file: string,
+  text: string,
+  readPhrase: ReadFile,
+): Finding[] {
+  const sources = templateSourcePathsOf(file);
+  if (sources.length === 0) {
+    return [];
+  }
+  const textLines = scannableLinesOf(text.split(LINE_BREAK_PATTERN)).map(
+    ({ text: line }) => line,
+  );
+  const findings: Finding[] = [];
+  for (const sourcePath of sources) {
+    const phrase = readPhrase(sourcePath);
+    if (phrase === undefined) {
+      findings.push({
+        kind: "missing-phrase",
+        line: 1,
+        message: missingPhraseMessageOf(sourcePath),
+      });
+      continue;
+    }
+    const phraseLines = phraseLinesOf(phrase);
+    if (!containsExactLines(textLines, phraseLines)) {
+      findings.push({
+        kind: "template-drift",
+        line: 1,
+        message: templateDriftMessageOf(sourcePath),
+      });
+    }
+  }
+  return findings;
 }

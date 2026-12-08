@@ -12,6 +12,7 @@ export type FindingKind =
   | ParseError["kind"]
   | PhraseFailureKind
   | "stale"
+  | "template-drift"
   | "import-in-phrase"
   | "frontmatter-in-phrase"
   | "unclosed-fence-in-phrase";
@@ -38,6 +39,10 @@ export function invalidPhraseMessageOf(path: string): string {
 
 export function invalidPathMessageOf(path: string): string {
   return `@import のパス ${path} が不正です（絶対パス・.. を含むパスは不可）`;
+}
+
+export function templateDriftMessageOf(path: string): string {
+  return `テンプレートの固定文が共通文言 ${path} と食い違っています`;
 }
 
 const PHRASE_FAILURE_MESSAGES: Record<
