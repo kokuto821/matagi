@@ -51,6 +51,19 @@ const expectInvalid = (body: string, issue: string) => {
   });
 };
 
+const UNIFY_MESSAGE = "Closes に統一";
+
+const expectInvalidWithUnify = (body: string, issue: string) => {
+  // Act
+  const result = checkPrBody(body, issue);
+
+  // Assert
+  expect(result).toMatchObject({
+    valid: false,
+    errors: expect.arrayContaining([expect.stringContaining(UNIFY_MESSAGE)]),
+  });
+};
+
 describe("checkPrBody: issue=N で Closes を使う有効な本文", () => {
   test.each([
     ["Closes #12", "12"],
@@ -109,11 +122,19 @@ describe("checkPrBody: closing keyword の表記ゆれ（大文字小文字・�
     ["resolves #12"],
     ["resolved #12"],
   ])(
-    "Closes 以外の closing keyword %j だけでは issue=12 の参照として認めず無効",
+    "Closes 以外の closing keyword %j は自 issue 宛でも無効（Closes に統一）",
     (body) => {
-      expectInvalid(body, "12");
+      expectInvalidWithUnify(body, "12");
     },
   );
+
+  test("Closed #12 は自 issue 宛でも無効（Closes に統一）", () => {
+    expectInvalidWithUnify("Closed #12", "12");
+  });
+
+  test("Refs #N に Fixes #N を併記すると Refs の意図に反して close されるため無効", () => {
+    expectInvalidWithUnify("Refs #12\nFixes #12", "12");
+  });
 });
 
 describe("checkPrBody: issue=N の参照欠落・種別の混在", () => {
@@ -243,8 +264,8 @@ describe("checkPrBody: キーワードの語境界・数字境界・区切り", 
     expectValid("Closes #12\nRefs #13", "12", "Closes");
   });
 
-  test("同じ番号への別の closing keyword（fixes）を併記しても Closes #N は有効", () => {
-    expectValid("Closes #12\nfixes #12", "12", "Closes");
+  test("同じ番号への別の closing keyword（fixes）を併記すると無効（Closes に統一）", () => {
+    expectInvalidWithUnify("Closes #12\nfixes #12", "12");
   });
 
   test("keyword と # の間に改行が入る場合は参照と認めず無効", () => {
@@ -378,7 +399,6 @@ describe("check-pr-body CLI", () => {
 
   test.each([
     ["--issue 未指定", []],
-    ["--issue に値なし", ["--issue"]],
     ["--issue が #付き", ["--issue", "#12"]],
     ["--issue が数字でも x でもない", ["--issue", "abc"]],
     ["--issue が空文字", ["--issue", ""]],
@@ -398,6 +418,20 @@ describe("check-pr-body CLI", () => {
       expect(result.stderr.length).toBeGreaterThan(0);
     },
   );
+
+  test("--issue が末尾で値なしは exit 2、stdout は空", () => {
+    // Act
+    const result = withTempDir("check-pr-body-", (dir) => {
+      const file = join(dir, "body.md");
+      writeFileSync(file, "Closes #12\n", "utf8");
+      return runCli([file, "--issue"]);
+    });
+
+    // Assert
+    expect(result.status).toBe(2);
+    expect(result.stdout).toBe("");
+    expect(result.stderr.length).toBeGreaterThan(0);
+  });
 
   test("ファイル引数なしは exit 2、stdout は空", () => {
     // Act

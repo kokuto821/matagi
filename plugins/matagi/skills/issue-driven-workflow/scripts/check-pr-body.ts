@@ -1,7 +1,8 @@
 #!/usr/bin/env -S node --experimental-strip-types
 /**
  * PR 本文の issue 参照が issue-driven-workflow の規則に沿うかを検査し、結果を JSON 1 行で標準出力へ出す。
- * 規則: issue=N → `Closes #N` / `Refs #N` のどちらか一種のみ必須、かつ N 以外を指す closing keyword は禁止。
+ * 規則: closing keyword は Closes のみ許可（他の keyword は自 issue 宛でも禁止）。
+ *       issue=N → `Closes #N` / `Refs #N` のどちらか一種のみ必須、かつ N 以外を指す closing keyword は禁止。
  *       issue=x → closing keyword を一切含まないこと（Refs は可）。
  *
  * 使い方: node --experimental-strip-types check-pr-body.ts --issue <n|x> <body-file>
@@ -42,6 +43,10 @@ export const checkPrBody = (body: string, issue: string): CheckResult => {
     if (r.num !== issue) {
       errors.push(
         `他の issue を閉じる closing keyword が含まれています: ${r.word} #${r.num}`,
+      );
+    } else if (r.word !== "closes") {
+      errors.push(
+        `closing keyword は Closes に統一してください: ${r.word} #${r.num}`,
       );
     }
   }
