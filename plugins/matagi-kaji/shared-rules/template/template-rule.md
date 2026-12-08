@@ -150,3 +150,5 @@ classDef delegate fill:#d0ebff,stroke:#1971c2,color:#000
 
 - エージェント側 `skills:` フィールド記載 → 起動時に当該スキル全文がコンテキストへ注入
 - スキル側 `context: fork`・`agent:` 記載 → タスクとして指定エージェントで隔離実行可能
+
+機械検査 = `plugins/matagi-kaji/scripts/lint-assets.ts`（フロントマター必須項目・`SKILL.md` 500行未満等を検査）。

@@ -114,3 +114,5 @@ description: >              # Claudeの自動起動トリガー。主要ユー�
 | ルールファイル | `kebab-case.md` |
 | エージェントファイル | `kebab-case.md` |
 | プラグイン名 | kebab-case |
+
+機械検査 = `plugins/matagi-kaji/scripts/lint-assets.ts`（kebab-case・フロントマター必須項目・`name` 一致・`description` 文字数上限を検査）。
