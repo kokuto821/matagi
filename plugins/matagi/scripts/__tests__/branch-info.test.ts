@@ -55,6 +55,20 @@ describe("parseBranch: 有効なブランチ名", () => {
   });
 });
 
+const expectInvalid = (name: string, issue: string) => {
+  // Act
+  const info = parseBranch(name);
+
+  // Assert
+  expect(info).toEqual({
+    branch: name,
+    valid: false,
+    type: null,
+    issue,
+    slug: null,
+  });
+};
+
 describe("parseBranch: 無効なブランチ名", () => {
   test.each([
     ["main", "x"],
@@ -64,34 +78,31 @@ describe("parseBranch: 無効なブランチ名", () => {
     ["feat/#120foo", "x"], // _ なし
     ["feat/#120", "x"], // _ も slug もなし
     ["feat/#_foo", "x"], // # の後が空
+    ["feat/#xx_foo", "x"], // x は1文字のみ
+    ["feat/#x1_foo", "x"],
+  ])(
+    "#/_ の構造または issue 部が欠ける: %j は invalid・issue %s",
+    expectInvalid,
+  );
+
+  test.each([
     ["feat/#120_", "120"], // slug が空（issue は抽出する）
     ["feat/#120_foo\n", "120"], // 末尾改行
-    ["feat/#120_Foo", "120"], // slug に大文字
-    ["feat/#120_foo_bar", "120"], // slug にアンダースコア
+    ["feat/#120_foo\nbar", "120"], // 改行を含む
+    ["feat/#120_Foo", "120"], // 大文字
+    ["feat/#120_foo_bar", "120"], // アンダースコア
     ["feat/#120_foo-", "120"], // 末尾ハイフン
     ["feat/#120_-foo", "120"], // 先頭ハイフン
     ["feat/#120_foo--bar", "120"], // 連続ハイフン
+    ["feat/#120_foo/bar", "120"], // slug 内スラッシュ
+  ])("slug の文字種・ハイフン違反: %j は invalid・issue %s", expectInvalid);
+
+  test.each([
     ["chore/#12_foo", "12"], // 未知の type でも issue は抽出する
     ["Feat/#12_foo", "12"], // type は小文字のみ
-    ["feat/#xx_foo", "x"], // x は1文字のみ
-    ["feat/#x1_foo", "x"],
     ["feat/sub/#120_foo", "x"], // 入れ子スラッシュ（type と # の間）
-    ["feat/#120_foo/bar", "120"], // slug 内スラッシュ
     ["/#120_foo", "x"], // type 空
-    ["feat/#120_foo\nbar", "120"], // 改行を含む
-  ])("%j は invalid とし、issue は %s になる", (name, issue) => {
-    // Act
-    const info = parseBranch(name);
-
-    // Assert
-    expect(info).toEqual({
-      branch: name,
-      valid: false,
-      type: null,
-      issue,
-      slug: null,
-    });
-  });
+  ])("type・スラッシュ違反: %j は invalid・issue %s", expectInvalid);
 });
 
 describe("branch-info CLI", () => {
@@ -151,9 +162,9 @@ describe("branch-info CLI", () => {
     });
   });
 
-  test("空文字の引数も引数として解析し、git を呼ばず invalid・issue x を返す", () => {
+  test("空文字の引数も引数として解析し、invalid・issue x を返す", () => {
     withTempDir("branch-info-", (dir) => {
-      // Act
+      // Act（git リポジトリ外の cwd でも成功することが、git を必要としない証拠）
       const result = runCli(dir, [""]);
 
       // Assert
@@ -171,7 +182,8 @@ describe("branch-info CLI", () => {
   test("detached HEAD では空文字として解析し invalid・issue x を返す", () => {
     withTempRepo((repo) => {
       // Arrange
-      spawnSync("git", ["checkout", "--detach"], { cwd: repo });
+      const detach = spawnSync("git", ["checkout", "--detach"], { cwd: repo });
+      expect(detach.status).toBe(0);
 
       // Act
       const result = runCli(repo);
