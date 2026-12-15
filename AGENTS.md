@@ -40,6 +40,12 @@ Claude Code スキル・ナレッジの共有リポジトリ。日本の伝統�
 | OpenSpec と既存 skill の役割分担 | `plugins/matagi/shared-rules/openspec-integration/openspec-rule.md` |
 | UIデザイン | `plugins/matagi/shared-rules/ui-design/README.md` |
 | マタギ用語集・役職規約 | `plugins/matagi/shared-rules/matagi-lore/glossary-rule.md` |
+| コーディング規約 | `plugins/matagi/shared-rules/coding-conventions/coding-rule.md` |
+| コーディング規約（lint対応） | `plugins/matagi/shared-rules/coding-conventions/coding-lint-rule.md` |
+| テスト規約 | `plugins/matagi/shared-rules/coding-conventions/test-rule.md` |
+| テスト規約（lint対応） | `plugins/matagi/shared-rules/coding-conventions/test-lint-rule.md` |
+| TDD サイクル・手順 | `plugins/matagi/shared-rules/coding-conventions/tdd-rule.md` |
+| domain 判定・委譲方針 | `plugins/matagi/shared-rules/coding-conventions/domain-classification-rule.md` |
 
 #### matagi-kaji（ハーネス作成系）
 

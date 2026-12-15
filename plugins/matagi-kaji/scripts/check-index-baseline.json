@@ -1,0 +1,27 @@
+[
+  {
+    "file": "plugins/matagi-kaji/template/skills/SKILL.md",
+    "rule": "slug-unresolved",
+    "message": "未解決の相互リンクです: [[name]]"
+  },
+  {
+    "file": "plugins/matagi-kaji/template/skills/SKILL.md",
+    "rule": "slug-unresolved",
+    "message": "未解決の相互リンクです: [[xxx-rule]]"
+  },
+  {
+    "file": "plugins/matagi-kaji/template/skills/SKILL.md",
+    "rule": "slug-unresolved",
+    "message": "未解決の相互リンクです: [[yyy-rule]]"
+  },
+  {
+    "file": "plugins/matagi/template/rules/RULE.md",
+    "rule": "slug-unresolved",
+    "message": "未解決の相互リンクです: [[name]]"
+  },
+  {
+    "file": "plugins/matagi/template/rules/RULE.md",
+    "rule": "slug-unresolved",
+    "message": "未解決の相互リンクです: [[xxx-rule]]"
+  }
+]

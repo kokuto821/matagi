@@ -10,4 +10,5 @@
 |---------|------|
 | `lint-assets.ts` | スキル（`SKILL.md`）・エージェント（`agents/*.md`）の命名・フロントマター・文字数・行数・`evals/README.md` 有無を静的検査し JSON 1 行で返す |
 | `lint-procedure.ts` | スキル・エージェントの手順セクション（1ファイルにつき単一の手順セクション前提）にある mermaid フローチャート（記法・レーン・分岐・色分け・固定文）を静的検査し JSON 1 行で返す |
+| `check-index.ts` | `AGENTS.md` 索引・`[[slug]]` 相互リンク・`ARCHITECTURE.md` ツリーの存在を静的検査し JSON 1 行で返す |
 | `__tests__/` | テスト一式 |
