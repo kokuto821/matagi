@@ -86,6 +86,7 @@ flowchart TD
         S2b --> S2c
         S2c --> S2d
         S2d -->|YES| S2e
+        S2d -->|NO| S2f
     end
 
     subgraph L3["3 反復"]
@@ -139,7 +140,6 @@ flowchart TD
 
     START --> S1a
     S1e --> S2a
-    S2d -->|NO| S2f
     S2f --> S3a
     S2e --> END
     S3a -->|YES| S4a

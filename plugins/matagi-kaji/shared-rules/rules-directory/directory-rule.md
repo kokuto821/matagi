@@ -59,6 +59,7 @@ rules・skills・agents・AGENTS.md 等 本 kit の md 資産間相互参照は 
 - 別ディレクトリのファイル・確実に辿らせたい参照は `[[severity-rule]]（shared-rules/review-severity/severity-rule.md）` のように**実パスを併記**。機械的に解決可能なのは併記した実パス。`[[slug]]` は人間・モデル向け意味ラベル。
 - **プラグイン跨ぎ参照**（`matagi` ⇄ `matagi-kaji`）: 実パス先頭に参照先プラグイン名を付ける。例: `matagi` 側から `matagi-kaji` 側ルールを指す場合 `[[harness-rule]]（matagi-kaji/shared-rules/harness-engineering/harness-rule.md）`。自プラグイン内参照は従来どおりプラグインルート相対パス（`shared-rules/...`）でよい。
 - `shared-rules/` が `[[link]]` 参照運用される背景: 上記「本 kit での運用」参照。
+- 機械的検査: `[[slug]]` の解決可否は `plugins/matagi-kaji/scripts/check-index.ts` で静的検査する。
 
 ## 新規作成 vs 既存更新
 

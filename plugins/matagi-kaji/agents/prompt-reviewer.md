@@ -75,6 +75,7 @@ flowchart TD
 - **頑健性**: フォーマット一貫性、値再掲ドリフト、追従・過信の余地、外部入力扱い（[[robustness-rule]]）
 - **改善原則**: 診断基づくピンポイント編集か／丸ごとリライトになっていないか（[[improvement-rule]]）
 - **手順の記述形式**: スキル・サブエージェント手順が mermaid `flowchart TD` 記述、遷移は図・詳細は散文か（[[template-rule]]）
+  - 機械的項目は目視せず `plugins/matagi-kaji/scripts/lint-procedure.ts` を実行し、その出力を根拠に使う
 
 ## 出力フォーマット
 
