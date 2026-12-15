@@ -1,0 +1,12 @@
+# scripts
+
+本プラグイン共通スクリプト置き場。複数スキル・エージェントが使う決定論的処理（入力→出力一意、モデル判断不要）を置く。判定基準 = `shared-rules/harness-engineering/determinism-rule.md`。
+
+置き分け: 1スキル専用 = `skills/<name>/scripts/`、複数から使う = ここ。
+
+実行ランタイム: Node v22.6+（`node --experimental-strip-types` で TypeScript 直接実行、ビルド不要）。テスト: `cd plugins/matagi-kaji && npm test`（vitest）。
+
+| ファイル | 役割 |
+|---------|------|
+| `lint-assets.ts` | スキル（`SKILL.md`）・エージェント（`agents/*.md`）の命名・フロントマター・文字数・行数・`evals/README.md` 有無を静的検査し JSON 1 行で返す |
+| `__tests__/` | テスト一式 |

@@ -22,7 +22,7 @@
 - 対象スキル直下 `skills/<name>/evals/`。スキルと同時更新のため。
 - `evals/evals.json` = eval 実行用。スキーマの正 = skill-creator の `references/schemas.md`（再掲しない）。
 - `evals/trigger-evals.json` = trigger 評価用。形式 = skill-creator「Description Optimization」節 Step 1 のとおり。ファイル名 = 本リポジトリ独自の取り決め。
-- `evals/` にも `README.md` 必須（[[readme-rule]]）。
+- `evals/` にも `README.md` 必須（[[readme-rule]]。存在有無は `scripts/lint-assets.ts` で機械検査する）。
 
 ### 評価ケースの書き手
 
