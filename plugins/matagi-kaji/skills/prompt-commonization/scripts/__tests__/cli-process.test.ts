@@ -5,6 +5,7 @@
 
 import { spawnSync } from "node:child_process";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -12,7 +13,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import {
@@ -34,6 +35,7 @@ import {
 const ENTRY_PATH = fileURLToPath(
   new URL("../prompt-commons.ts", import.meta.url),
 );
+const REPO_ROOT = resolve(dirname(ENTRY_PATH), "../../../../..");
 const TMP_PREFIX = "prompt-commons-cli-";
 // 子プロセスが固まったときにテスト全体が止まらないようにする上限。
 const SPAWN_TIMEOUT_MS = 10000;
@@ -402,4 +404,28 @@ describe("prompt-commons.ts の使用法エラー", () => {
     expect(result.stderr).toContain(USAGE_TEXT);
     expect(result.stdout).toBe("");
   });
+});
+
+describe("実リポジトリのテンプレート固定文同期", () => {
+  test.skipIf(!existsSync(join(REPO_ROOT, ".git")))(
+    "実リポジトリのテンプレート固定文が prompt-commons と一致している",
+    () => {
+      const result = spawnSync(
+        process.execPath,
+        [
+          "--experimental-strip-types",
+          ENTRY_PATH,
+          "check",
+          "plugins/matagi-kaji/template",
+          "--root",
+          REPO_ROOT,
+        ],
+        { encoding: "utf8", cwd: REPO_ROOT, timeout: SPAWN_TIMEOUT_MS },
+      );
+
+      expect(result.status).toBe(STATUS_OK);
+      expect(result.stdout).toBe("");
+      expect(result.stderr).toBe("");
+    },
+  );
 });
