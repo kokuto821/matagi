@@ -9,6 +9,7 @@
 - React / JSX / TSX・Tailwind 等フロントエンド由来依存あり、または frontend ディレクトリ配下 → **frontend**
 - サーバー・API・DB アクセス等バックエンド由来コード → **backend**
 - 上記いずれも判定不可、または frontend/backend 以外の言語・domain（本 kit に専用サブエージェント無い領域） → **専用サブエージェントなし**扱い
+- 判定材料（変更ファイルの実装/テスト/UI 候補の振り分け・パス/拡張子/`package.json` 依存シグナル）の機械収集 = 既存ファイル・変更差分を対象とするスキル（`coding-review` 等）では `plugins/matagi/scripts/classify-files.ts` を使用する（最終的な domain 判定はモデルが本ルールの基準で行う）
 
 ## 対応する専用サブエージェント
 
