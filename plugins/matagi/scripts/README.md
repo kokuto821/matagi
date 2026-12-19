@@ -10,5 +10,6 @@
 |---------|------|
 | `branch-info.ts` | ブランチ名（省略時は現ブランチ）を解析し、命名規則への適合・種別・issue 番号（取れなければ `x`）・要約部を JSON 1行で返す |
 | `check-readme.ts` | git 管理下ディレクトリのうち `README.md` を欠くものを列挙する（除外は readme-rule 参照。規約 = `readme-convention`） |
+| `check-ui-classes.ts` | UI 実装ファイル（React / Tailwind / HTML）のクラス文字列から `space-and-radius.md` で禁止された角丸クラスを検出し JSON 1行で返す（Vue/Svelte の動的式は対象外） |
 | `is-direct-run.ts` | 呼び出し側の `import.meta.url` を受け取り、直接実行（symlink 解決後）か import かを判定する共通ヘルパー |
 | `__tests__/` | テスト一式 |
