@@ -58,6 +58,7 @@ export const syncAntigravityManifest = (payload: SyncPayload, deps: SyncDeps): v
       "--experimental-strip-types",
       "plugins/matagi/adapters/antigravity/generate-plugin-json.ts",
       ANTIGRAVITY_DIR_RELATIVE_PATH,
+      "--force",
     ],
     { timeout: CHILD_PROCESS_TIMEOUT_MS },
   );
@@ -67,6 +68,7 @@ export const syncAntigravityManifest = (payload: SyncPayload, deps: SyncDeps): v
       "--experimental-strip-types",
       "plugins/matagi/adapters/antigravity/generate-hooks-json.ts",
       ANTIGRAVITY_DIR_RELATIVE_PATH,
+      "--force",
     ],
     { timeout: CHILD_PROCESS_TIMEOUT_MS },
   );
