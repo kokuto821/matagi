@@ -15,6 +15,7 @@ matagi/
 │   ├── agents/                 ← サブエージェント定義
 │   ├── prompt-commons/         ← プロンプト共通文言ファイル（@import で参照）
 │   ├── hooks/                  ← フックスクリプト（plugin.json から配線）
+│   ├── adapters/               ← Claude Code 以外のエージェント向けアダプタ（antigravity / codex / opencode）
 │   ├── scripts/                ← 共通スクリプト（複数スキルが使う決定論的処理）
 │   ├── template/               ← テンプレート
 │   └── .claude-plugin/         ← プラグインマニフェスト
@@ -31,8 +32,10 @@ matagi/
 │
 ├── .claude-plugin/             ← マーケットプレイスカタログ（marketplace.json）
 │
-└── .claude/                    ← Claude Code 設定（settings.local.json）
-    └── rules → plugins/matagi/rules  ← コアの symlink（開発時のみ）
+├── .claude/                    ← Claude Code 設定（settings.local.json）
+│   └── rules → plugins/matagi/rules  ← コアの symlink（開発時のみ）
+│
+└── .agents/                    ← Google Antigravity 向けプラグイン配置（plugins/matagi/ への symlink + 生成マニフェスト）
 ```
 
 フック（`hooks/`）はプラグインマニフェスト `plugins/matagi/.claude-plugin/plugin.json` の `hooks` セクションで配線し、パスは `${CLAUDE_PLUGIN_ROOT}` 起点で書く。
