@@ -22,10 +22,12 @@
 | ボタン・入力欄・カード     | rounded-lg  |
 | タグ・バッジ              | rounded-full|
 | モーダル・ドロワー         | rounded-xl  |
+| 角丸リセット・四角寄り     | rounded-none|
 | 原則それ以外は使わない     | —           |
 
 - rounded-sm / rounded-md / rounded-3xl 等は禁止
 - 「とりあえずrounded」（= rounded-md相当）も禁止。必ず用途対応クラスを選ぶ
+- 禁止角丸クラスの機械検査 = `plugins/matagi/scripts/check-ui-classes.ts`（用途適合・入れ子角丸のバランス等の意味的判断はレビューが担う）
 - 要素の内側の角丸は少し小さくする
   - 角丸内にさらに角丸を置く場合、半径に同じ値を設定→バランスが悪く見える
   - 間の余白分、外側の角丸値を大きくする

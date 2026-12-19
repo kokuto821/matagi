@@ -32,9 +32,15 @@ flowchart TD
     subgraph L2["2 レビューを委譲する"]
         S2a{"多数のファイルを横断する または本格的な監査か？"}
         S2b["ui-reviewer エージェントへ委譲する"]
-        S2c["本スキル内で索引を基準に直接レビューする"]
+        S2c["check-ui-classes を実行する"]
+        S2d{"スクリプトが実行エラーか？"}
+        S2e["エラーを報告して中断する"]
+        S2f["本スキル内で索引を基準に直接レビューする"]
         S2a -->|YES| S2b
         S2a -->|NO| S2c
+        S2c --> S2d
+        S2d -->|YES| S2e
+        S2d -->|NO| S2f
     end
 
     subgraph L3["3 指摘を提示し 承認を得る"]
@@ -54,7 +60,8 @@ flowchart TD
     START --> S1a
     S1a --> S2a
     S2b --> S3a
-    S2c --> S3a
+    S2e --> END
+    S2f --> S3a
     S3b -->|YES| S4a
     S3c --> END
     S4b --> END
@@ -80,9 +87,9 @@ flowchart TD
 ### 2. レビューを委譲する
 
 - **多数ファイル横断／本格的監査**: `ui-reviewer` エージェントへ委譲。重い ui-design ルールを隔離コンテキストで読み、所見を構造化して返す役割。
-- **単一コンポーネント・少量差分**: 本スキル内で直接レビューしてよい。その場合も基準は `shared-rules/ui-design/README.md`（索引）に置き、必要ルールのみ読む（全ファイルは読まない）。
+- **単一コンポーネント・少量差分**: まず `node --experimental-strip-types "${CLAUDE_SKILL_DIR}/../../scripts/check-ui-classes.ts" <対象ファイル...>` を必須実行し（終了コード 0 = 違反なし / 1 = 違反あり、出力 JSON を禁止角丸クラスの根拠に使う。終了コード 2・その他失敗 = 自己判断せずエラーを報告して中断）、あわせて `shared-rules/ui-design/README.md`（索引）を基準に必要ルールのみ読んで直接レビューする（全ファイルは読まない）。
 
-エージェントへ「レビュー対象ファイル／差分」「指摘のみ・修正は適用しない」旨を渡す。
+エージェントへ「レビュー対象ファイル／差分」「`${CLAUDE_SKILL_DIR}/../../scripts/check-ui-classes.ts` の実パス」「指摘のみ・修正は適用しない」旨を渡す。
 
 ### 3. 指摘を提示し、承認を得る
 
