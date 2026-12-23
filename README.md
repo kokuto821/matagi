@@ -51,6 +51,7 @@ GitHub から直接、マーケットプレイスプラグインとして導入�
 - `plugins/matagi/` … スキル・ルール・ドキュメント・ナレッジ・エージェント・テンプレートの本体
 - `.claude-plugin/` … マーケットプレイスカタログ
 - `.claude/` … このリポジトリ用の Claude Code ローカル設定
+- `.agents/` … Google Antigravity（`agy`）向けプラグイン配置（`plugins/matagi/adapters/antigravity/` で配線・生成）
 
 AI 向けのプロジェクト指示は `AGENTS.md` を参照。Claude Code は v2.1.277 以降で CLAUDE.md 不在時のフォールバックとして AGENTS.md をネイティブに読み込む。それ未満のバージョンでは自動ロードされないため、その場合は事前に `/memory` 等で読み込み状況を確認する。
 
